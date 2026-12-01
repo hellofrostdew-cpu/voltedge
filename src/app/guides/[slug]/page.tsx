@@ -1,0 +1,155 @@
+import React from 'react';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import { Calendar, Clock, User, ChevronRight, Eye } from 'lucide-react';
+import { getAllGuides, getGuideBySlug } from '@/lib/guides';
+import { getProductBySlug } from '@/lib/data/products';
+import { slugify } from '@/lib/utils';
+import { Product } from '@/types/product';
+import { TableOfContents } from '@/components/guides/TableOfContents';
+import { GuideViewTracker } from '@/components/guides/GuideViewTracker';
+import { ProductCard } from '@/components/catalog/ProductCard';
+import { Badge } from '@/components/ui/Badge';
+import { SafeImage } from '@/components/ui/SafeImage';
+
+interface GuidePageProps {
+  params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({ params }: GuidePageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const guide = getGuideBySlug(slug);
+  if (!guide) return { title: 'Guide Not Found' };
+
+  return {
+    title: guide.frontmatter.title,
+    description: guide.frontmatter.excerpt,
+  };
+}
+
+export default async function GuideDetailPage({ params }: GuidePageProps) {
+  const { slug } = await params;
+  const guide = getGuideBySlug(slug);
+
+  if (!guide) {
+    notFound();
+  }
+
+  const { frontmatter, content, headings } = guide;
+  const featuredProducts: Product[] = (frontmatter.featuredProducts || [])
+    .map((prodSlug) => getProductBySlug(prodSlug))
+    .filter((p): p is Product => p !== undefined);
+
+  return (
+    <article className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-12">
+      <GuideViewTracker slug={slug} />
+      {/* Breadcrumb */}
+      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-slate-400">
+        <Link href="/" className="hover:text-sky-400">Home</Link>
+        <ChevronRight className="h-3.5 w-3.5 text-slate-600" />
+        <Link href="/guides" className="hover:text-sky-400">Buying Guides</Link>
+        <ChevronRight className="h-3.5 w-3.5 text-slate-600" />
+        <span className="text-slate-200 truncate max-w-xs">{frontmatter.title}</span>
+      </nav>
+
+      {/* Article Header */}
+      <header className="max-w-3xl space-y-4">
+        <Badge variant="violet">Verified Hardware Guide</Badge>
+        <h1 className="text-3xl sm:text-5xl font-extrabold text-white leading-tight">
+          {frontmatter.title}
+        </h1>
+        <p className="text-base text-slate-300 leading-relaxed">
+          {frontmatter.excerpt}
+        </p>
+
+        <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-slate-400">
+          <span className="inline-flex items-center gap-1.5 text-slate-200 font-medium">
+            <User className="h-3.5 w-3.5 text-sky-400" /> {frontmatter.author} ({frontmatter.authorRole})
+          </span>
+          <span>•</span>
+          <span className="inline-flex items-center gap-1">
+            <Calendar className="h-3.5 w-3.5 text-purple-400" /> Updated {frontmatter.updatedAt}
+          </span>
+          <span>•</span>
+          <span className="inline-flex items-center gap-1">
+            <Clock className="h-3.5 w-3.5 text-emerald-400" /> {frontmatter.readingTime}
+          </span>
+          <span>•</span>
+          <span className="inline-flex items-center gap-1">
+            <Eye className="h-3.5 w-3.5 text-sky-400" /> {guide.views ?? 0} reads
+          </span>
+        </div>
+      </header>
+
+      {/* Cover Image */}
+      <div className="relative h-72 sm:h-[420px] w-full overflow-hidden rounded-3xl border border-slate-800">
+        <SafeImage
+          src={frontmatter.coverImage}
+          alt={frontmatter.title}
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover"
+        />
+      </div>
+
+      {/* Main Content + Sidebar Grid */}
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+        {/* Left: Sticky Table of Contents */}
+        <aside className="lg:col-span-4 order-2 lg:order-1">
+          <div className="sticky top-24 space-y-6">
+            <TableOfContents headings={headings} />
+
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-5 text-xs text-slate-400 space-y-2">
+              <p className="font-bold text-white">Editorial Independence</p>
+              <p className="leading-relaxed">
+                Our engineering team selects gear based on real thermal and electrical benchmarks. Outbound links carry Awin affiliate tracking (ID: 3117636).
+              </p>
+            </div>
+          </div>
+        </aside>
+
+        {/* Right: Markdown Body */}
+        <div className="lg:col-span-8 order-1 lg:order-2">
+          <div className="prose-tech rounded-3xl border border-slate-800/90 bg-slate-900/40 p-6 sm:p-10">
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              components={{
+                h2: ({ children }) => {
+                  const id = slugify(String(children));
+                  return <h2 id={id}>{children}</h2>;
+                },
+                h3: ({ children }) => {
+                  const id = slugify(String(children));
+                  return <h3 id={id}>{children}</h3>;
+                },
+              }}
+            >
+              {content}
+            </ReactMarkdown>
+          </div>
+        </div>
+      </div>
+
+      {/* Embedded Featured Hardware Cards */}
+      {featuredProducts.length > 0 && (
+        <section className="pt-10 border-t border-slate-800">
+          <div className="mb-6">
+            <Badge variant="electric" className="mb-2">⚡ Tested in This Guide</Badge>
+            <h2 className="text-2xl font-extrabold text-white">
+              Recommended Hardware Picks
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {featuredProducts.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        </section>
+      )}
+    </article>
+  );
+}

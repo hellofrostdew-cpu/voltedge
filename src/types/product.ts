@@ -1,0 +1,73 @@
+export type ProductCategory =
+  | 'power-charging'
+  | 'desk-setup'
+  | 'audio-edc'
+  | 'travel-car';
+
+export const PRODUCT_CATEGORY_IDS: ProductCategory[] = [
+  'power-charging',
+  'desk-setup',
+  'audio-edc',
+  'travel-car',
+];
+
+export type AffiliateNetwork = 'awin' | 'aliexpress' | 'direct';
+
+export interface TechSpec {
+  label: string;
+  value: string;
+  highlight?: boolean;
+}
+
+export interface StoreOffer {
+  storeName: string;
+  network: AffiliateNetwork;
+  advertiserId?: string;
+  price: number;
+  originalPrice?: number;
+  url: string;
+  inStock: boolean;
+  /** Legacy partner badge kept for existing records. */
+  badge?: 'official' | 'bestseller' | 'fast-ship';
+  /** Free-text deal tag shown to shoppers, e.g. "⚡ Flash Deal". */
+  dealTag?: string;
+  /** Tags derived from this offer's own store; no hardcoded brand tags. */
+  tags?: string[];
+}
+
+export interface Product {
+  id: string;
+  slug: string;
+  name: string;
+  brand?: string;
+  category: ProductCategory;
+  shortDescription: string;
+  /** Long-form overview. Optional — the card only needs the short description. */
+  description?: string;
+  images: string[];
+  specs: TechSpec[];
+  offers: StoreOffer[];
+  rating: number;
+  reviewCount: number;
+  featured?: boolean;
+  bestseller?: boolean;
+  /** Optional coupon/promo code shown on the card and detail page. */
+  promoCode?: string;
+  /** Optional custom discount callout, e.g. "Flash Sale: Extra 20% Off". */
+  customDiscountBadge?: string;
+  /** YouTube / Vimeo / direct MP4 showcase video. */
+  videoUrl?: string;
+  /** Public visibility. Missing means visible (legacy records). */
+  visible?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CategoryInfo {
+  id: ProductCategory;
+  name: string;
+  shortName: string;
+  description: string;
+  iconName: string;
+  badgeText: string;
+}

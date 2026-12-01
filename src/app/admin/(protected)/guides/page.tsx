@@ -1,0 +1,18 @@
+import React from 'react';
+import { GuidesManager } from '@/components/admin/GuidesManager';
+import { getAllGuides } from '@/lib/guides';
+import { readProducts } from '@/lib/store/products';
+
+export const dynamic = 'force-dynamic';
+
+interface GuidesPageProps {
+  searchParams: Promise<{ slug?: string }>;
+}
+
+export default async function AdminGuidesPage({ searchParams }: GuidesPageProps) {
+  const { slug } = await searchParams;
+  const guides = getAllGuides();
+  const products = readProducts().map((product) => ({ slug: product.slug, name: product.name }));
+
+  return <GuidesManager initialGuides={guides} products={products} initialSlug={slug} />;
+}

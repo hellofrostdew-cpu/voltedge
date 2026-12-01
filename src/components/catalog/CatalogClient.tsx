@@ -1,0 +1,190 @@
+'use client';
+
+import React, { useState, useMemo, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Search, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { Product } from '@/types/product';
+import { getLowestPriceOffer } from '@/lib/pricing';
+import { useCategories } from '@/components/providers/SiteConfigProvider';
+import { ProductGrid } from './ProductGrid';
+
+interface CatalogClientProps {
+  initialProducts: Product[];
+}
+
+const QUICK_SPEC_TAGS = ['140W', 'Qi2 15W', '40Gbps', 'Ra98', 'LDAC', 'Peltier', 'CNC'];
+
+export function CatalogClient({ initialProducts }: CatalogClientProps) {
+  const categories = useCategories();
+  const searchParams = useSearchParams();
+  const urlCategory = searchParams.get('category') || 'all';
+  const urlQuery = searchParams.get('q') || '';
+
+  const [selectedCategory, setSelectedCategory] = useState<string>(urlCategory);
+  const [searchQuery, setSearchQuery] = useState<string>(urlQuery);
+  const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc' | 'rating'>('featured');
+
+  useEffect(() => {
+    setSelectedCategory(urlCategory);
+  }, [urlCategory]);
+
+  useEffect(() => {
+    setSearchQuery(urlQuery);
+  }, [urlQuery]);
+
+  const filteredProducts = useMemo(() => {
+    const query = searchQuery.toLowerCase().trim();
+
+    const matched = initialProducts.filter((product) => {
+      const categoryMatch =
+        selectedCategory === 'all' || product.category === selectedCategory;
+
+      if (!query) return categoryMatch;
+
+      const nameMatch = product.name.toLowerCase().includes(query);
+      const brandMatch = (product.brand ?? '').toLowerCase().includes(query);
+      const descMatch = product.shortDescription.toLowerCase().includes(query);
+      const specMatch = product.specs.some(
+        (s) =>
+          s.value.toLowerCase().includes(query) ||
+          s.label.toLowerCase().includes(query)
+      );
+
+      return categoryMatch && (nameMatch || brandMatch || descMatch || specMatch);
+    });
+
+    return [...matched].sort((a, b) => {
+      if (sortBy === 'price-asc') {
+        return getLowestPriceOffer(a).price - getLowestPriceOffer(b).price;
+      }
+      if (sortBy === 'price-desc') {
+        return getLowestPriceOffer(b).price - getLowestPriceOffer(a).price;
+      }
+      if (sortBy === 'rating') {
+        return b.rating - a.rating;
+      }
+      return (b.featured ? 1 : 0) - (a.featured ? 1 : 0);
+    });
+  }, [initialProducts, selectedCategory, searchQuery, sortBy]);
+
+  const handleReset = () => {
+    setSelectedCategory('all');
+    setSearchQuery('');
+    setSortBy('featured');
+  };
+
+  return (
+    <div className="space-y-8">
+      {/* Control Bar: Search, Quick Spec Pills, Sort */}
+      <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 backdrop-blur-lg space-y-5">
+        <div className="flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
+          {/* Instant Spec & Name Search */}
+          <div className="relative flex-1">
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Filter by product name, brand, or spec (e.g. '140W', 'Qi2', 'UGREEN', 'LDAC')..."
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 py-3 pl-11 pr-4 text-sm text-white placeholder-slate-400 focus:border-sky-400 focus:outline-none focus:ring-1 focus:ring-sky-400"
+            />
+            <Search className="absolute left-4 top-3.5 h-4 w-4 text-sky-400" />
+          </div>
+
+          {/* Sort Selector */}
+          <div className="flex items-center gap-2.5">
+            <SlidersHorizontal className="h-4 w-4 text-slate-400 hidden sm:inline" />
+            <label htmlFor="sortSelect" className="text-xs font-semibold text-slate-400 whitespace-nowrap">
+              Sort By:
+            </label>
+            <select
+              id="sortSelect"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+              className="rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-xs font-semibold text-slate-200 focus:border-sky-400 focus:outline-none"
+            >
+              <option value="featured">Featured & Bestsellers</option>
+              <option value="rating">Highest Rated (Lab Score)</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Category Filter Pills */}
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <button
+            type="button"
+            onClick={() => setSelectedCategory('all')}
+            className={`rounded-full px-4 py-2 text-xs font-bold transition-all ${
+              selectedCategory === 'all'
+                ? 'bg-sky-400 text-slate-950 shadow-electric-glow'
+                : 'border border-slate-800 bg-slate-950/70 text-slate-300 hover:border-sky-400/40'
+            }`}
+          >
+            All Hardware ({initialProducts.length})
+          </button>
+          {categories.map((cat) => {
+            const active = selectedCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setSelectedCategory(cat.id)}
+                className={`rounded-full px-4 py-2 text-xs font-bold transition-all ${
+                  active
+                    ? 'bg-sky-400 text-slate-950 shadow-electric-glow'
+                    : 'border border-slate-800 bg-slate-950/70 text-slate-300 hover:border-sky-400/40'
+                }`}
+              >
+                {cat.shortName}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Quick Technical Spec Tag Filters */}
+        <div className="flex flex-wrap items-center gap-2 border-t border-slate-800/80 pt-3">
+          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-purple-300">
+            <Sparkles className="h-3 w-3" /> Quick Spec Filter:
+          </span>
+          {QUICK_SPEC_TAGS.map((specTag) => {
+            const isSelected = searchQuery.toLowerCase() === specTag.toLowerCase();
+            return (
+              <button
+                key={specTag}
+                type="button"
+                onClick={() => setSearchQuery(isSelected ? '' : specTag)}
+                className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition ${
+                  isSelected
+                    ? 'bg-purple-500 text-white'
+                    : 'bg-slate-800/90 text-slate-300 hover:bg-slate-700'
+                }`}
+              >
+                {specTag}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Results Count */}
+      <div className="flex items-center justify-between text-xs text-slate-400 px-1">
+        <span>
+          Showing <strong className="text-white">{filteredProducts.length}</strong> verified tech essentials
+        </span>
+        {(selectedCategory !== 'all' || searchQuery) && (
+          <button
+            type="button"
+            onClick={handleReset}
+            className="text-sky-400 hover:underline font-medium"
+          >
+            Clear active filters
+          </button>
+        )}
+      </div>
+
+      {/* Product Grid */}
+      <ProductGrid products={filteredProducts} onResetFilters={handleReset} />
+    </div>
+  );
+}
