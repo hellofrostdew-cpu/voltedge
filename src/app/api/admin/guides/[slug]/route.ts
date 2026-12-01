@@ -4,7 +4,7 @@ import { guardAdminApi } from '@/lib/auth-guard';
 import { apiError, ensureWritableStore, readJsonBody } from '@/lib/api';
 import { deleteGuide, getGuideInput, updateGuide } from '@/lib/guides';
 
-export const runtime = 'nodejs';
+export const runtime = 'edge';
 export const dynamic = 'force-dynamic';
 
 interface RouteContext {

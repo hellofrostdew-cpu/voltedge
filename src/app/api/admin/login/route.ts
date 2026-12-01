@@ -8,7 +8,7 @@ import {
 } from '@/lib/auth';
 import { checkLoginRateLimit, resetLoginRateLimit } from '@/lib/rate-limit';
 
-export const runtime = 'nodejs';
+export const runtime = 'edge';
 
 export async function POST(req: NextRequest) {
   if (isProductionWithoutPassword()) {

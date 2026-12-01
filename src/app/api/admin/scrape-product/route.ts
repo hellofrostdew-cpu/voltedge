@@ -1,14 +1,13 @@
-import { createHash } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { z } from 'zod';
 import { apiError, readJsonBody } from '@/lib/api';
-import { SESSION_COOKIE } from '@/lib/auth';
+import { SESSION_COOKIE, sha256Hex } from '@/lib/auth';
 import { guardAdminApi } from '@/lib/auth-guard';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { scrapeProduct } from '@/lib/scrape';
 import { ScrapeError } from '@/lib/scrape/guard';
 
-export const runtime = 'nodejs';
+export const runtime = 'edge';
 export const dynamic = 'force-dynamic';
 
 const bodySchema = z.object({
@@ -21,7 +20,7 @@ export async function POST(req: NextRequest) {
   if (denied) return denied;
 
   const token = req.cookies.get(SESSION_COOKIE)?.value ?? 'anonymous';
-  const rateKey = `scrape:${createHash('sha256').update(token).digest('hex').slice(0, 24)}`;
+  const rateKey = `scrape:${(await sha256Hex(token)).slice(0, 24)}`;
   const limit = checkRateLimit(rateKey, 10, 60_000);
 
   if (!limit.allowed) {

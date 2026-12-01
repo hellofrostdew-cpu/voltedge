@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { incrementGuideView } from '@/lib/store/views';
 
-export const runtime = 'nodejs';
+export const runtime = 'edge';
 export const dynamic = 'force-dynamic';
 
 interface RouteContext {
@@ -17,6 +17,7 @@ export async function POST(_req: NextRequest, context: RouteContext) {
     }
     return NextResponse.json({ views: await incrementGuideView(slug) });
   } catch {
-    return NextResponse.json({ views: null }, { status: 204 });
+    // 204 must not carry a body.
+    return new NextResponse(null, { status: 204 });
   }
 }

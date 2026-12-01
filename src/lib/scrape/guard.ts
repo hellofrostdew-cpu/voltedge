@@ -1,6 +1,3 @@
-import { lookup } from 'node:dns/promises';
-import { isIP } from 'node:net';
-
 /**
  * SSRF-safe HTTP fetcher for the admin product importer.
  *
@@ -125,6 +122,183 @@ export interface FetchResourceOptions {
   userAgent?: string;
 }
 
+/* ------------------------ IP literal detection --------------------------- */
+
+/**
+ * Replaces `node:net`'s `isIP`. Returns 0 for a hostname, 4 for an IPv4
+ * literal and 6 for an IPv6 literal.
+ *
+ * IPv6 is validated by the WHATWG URL parser, which is present on every
+ * runtime the app targets (Node, Edge, Workers).
+ */
+function ipVersion(value: string): 0 | 4 | 6 {
+  const match = value.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (match && match.slice(1).every((part) => Number(part) <= 255)) return 4;
+  if (!value.includes(':')) return 0;
+
+  try {
+    const probe = new URL(`http://[${value}]/`);
+    return probe.hostname.startsWith('[') ? 6 : 0;
+  } catch {
+    return 0;
+  }
+}
+
+/** Expands an IPv6 literal into its eight 16-bit groups. */
+function ipv6Groups(value: string): number[] | null {
+  if (value.split('::').length > 2) return null;
+
+  const [headPart, tailPart] = value.split('::');
+  const head = headPart ? headPart.split(':') : [];
+  const tail = tailPart === undefined ? [] : tailPart ? tailPart.split(':') : [];
+
+  if (tailPart === undefined) {
+    if (head.length !== 8) return null;
+  } else if (head.length + tail.length >= 8) {
+    return null;
+  }
+
+  const padding = tailPart === undefined ? 0 : 8 - head.length - tail.length;
+  const groups = [...head, ...Array<string>(padding).fill('0'), ...tail];
+  if (groups.length !== 8) return null;
+  if (!groups.every((group) => /^[0-9a-f]{1,4}$/.test(group))) return null;
+
+  return groups.map((group) => Number.parseInt(group, 16));
+}
+
+function ipv4FromGroups(high: number, low: number): string {
+  return [high >> 8, high & 0xff, low >> 8, low & 0xff].join('.');
+}
+
+/** IPv6 ranges that must never be fetched by the importer. */
+function isPrivateIpv6(value: string): boolean {
+  const groups = ipv6Groups(value);
+  // Unparseable answers are treated as unsafe rather than trusted.
+  if (!groups) return true;
+
+  const zero = (start: number, end: number): boolean =>
+    groups.slice(start, end).every((group) => group === 0);
+
+  if (zero(0, 8)) return true; // ::
+  if (zero(0, 7) && groups[7] === 1) return true; // ::1
+  if ((groups[0]! & 0xfe00) === 0xfc00) return true; // fc00::/7 unique local
+  if ((groups[0]! & 0xffc0) === 0xfe80) return true; // fe80::/10 link local
+  if ((groups[0]! & 0xff00) === 0xff00) return true; // ff00::/8 multicast
+
+  // ::ffff:0:0/96 IPv4-mapped
+  if (zero(0, 5) && groups[5] === 0xffff) {
+    return isPrivateIpv4(ipv4FromGroups(groups[6]!, groups[7]!));
+  }
+  // ::/96 IPv4-compatible (deprecated, still routable on some stacks)
+  if (zero(0, 6)) return isPrivateIpv4(ipv4FromGroups(groups[6]!, groups[7]!));
+  // 64:ff9b::/96 NAT64
+  if (groups[0] === 0x0064 && groups[1] === 0xff9b && zero(2, 6)) {
+    return isPrivateIpv4(ipv4FromGroups(groups[6]!, groups[7]!));
+  }
+  // 2002::/16 6to4 embeds an IPv4 address in groups 1 and 2
+  if (groups[0] === 0x2002) return isPrivateIpv4(ipv4FromGroups(groups[1]!, groups[2]!));
+
+  return false;
+}
+
+/* --------------------------- DNS-over-HTTPS ------------------------------ */
+
+/**
+ * `node:dns` is unavailable on the Edge runtime, so hostnames are resolved
+ * through a public DNS-over-HTTPS JSON API. Two independent providers are
+ * tried so a single outage does not break imports.
+ *
+ * The resolver runs inside the same SSRF boundary as the fetch: only the
+ * caller-supplied hostname is queried, and every answer is re-validated as a
+ * public address before any request is made.
+ */
+const DOH_ENDPOINTS = ['https://cloudflare-dns.com/dns-query', 'https://dns.google/resolve'] as const;
+const DOH_TIMEOUT_MS = 5_000;
+const DNS_TYPE_A = 1;
+const DNS_TYPE_CNAME = 5;
+const DNS_TYPE_AAAA = 28;
+
+interface DohAnswer {
+  type: number;
+  data: string;
+}
+
+interface DohResponse {
+  Status: number;
+  Answer?: DohAnswer[];
+}
+
+async function queryDoh(endpoint: string, name: string, type: number): Promise<DohResponse> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), DOH_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(`${endpoint}?name=${encodeURIComponent(name)}&type=${type}`, {
+      headers: { accept: 'application/dns-json' },
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(`DoH HTTP ${response.status}`);
+    return (await response.json()) as DohResponse;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function queryDohWithFallback(name: string, type: number): Promise<DohResponse | null> {
+  for (const endpoint of DOH_ENDPOINTS) {
+    try {
+      return await queryDoh(endpoint, name, type);
+    } catch {
+      // Provider unreachable; try the next one.
+    }
+  }
+  return null;
+}
+
+/**
+ * Resolves A or AAAA records, following CNAME chains. Returns [] when the name
+ * has no record of that type; throws when every provider is unreachable.
+ */
+async function resolveDns(name: string, type: number): Promise<string[]> {
+  let current = name;
+  const seen = new Set<string>();
+
+  for (let depth = 0; depth < 6; depth += 1) {
+    if (seen.has(current)) break;
+    seen.add(current);
+
+    const response = await queryDohWithFallback(current, type);
+    if (!response) throw new Error('Every DNS-over-HTTPS provider is unreachable');
+    if (response.Status !== 0) break; // NXDOMAIN / SERVFAIL
+
+    const answers = response.Answer ?? [];
+    const records = answers
+      .filter((answer) => answer.type === type)
+      .map((answer) => answer.data.trim())
+      .filter(Boolean);
+    if (records.length > 0) return records;
+
+    const cname = answers
+      .find((answer) => answer.type === DNS_TYPE_CNAME)
+      ?.data.trim()
+      .replace(/\.$/, '');
+    if (!cname || cname === current) break;
+    current = cname;
+  }
+
+  return [];
+}
+
+/** Every A and AAAA record for a host, across both address families. */
+async function lookupPublicAddresses(host: string): Promise<string[]> {
+  const [ipv4, ipv6] = await Promise.all([
+    resolveDns(host, DNS_TYPE_A),
+    resolveDns(host, DNS_TYPE_AAAA),
+  ]);
+  return [...ipv4, ...ipv6];
+}
+
 function isPrivateIpv4(address: string): boolean {
   const parts = address.split('.').map((part) => Number(part));
   if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) {
@@ -148,20 +322,15 @@ function isPrivateIpv4(address: string): boolean {
 function isPrivateIp(address: string): boolean {
   const value = address.trim().toLowerCase().replace(/^\[|\]$/g, '').split('%')[0] ?? '';
 
-  if (isIP(value) === 4) return isPrivateIpv4(value);
-  if (isIP(value) !== 6) return true;
+  const version = ipVersion(value);
+  if (version === 4) return isPrivateIpv4(value);
+  if (version !== 6) return true;
 
+  // `::ffff:1.2.3.4` arrives in dotted form from some resolvers.
   const mapped = value.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
   if (mapped) return isPrivateIpv4(mapped[1]!);
 
-  return (
-    value === '::' ||
-    value === '::1' ||
-    value.startsWith('fc') ||
-    value.startsWith('fd') ||
-    value.startsWith('fe80') ||
-    value.startsWith('ff')
-  );
+  return isPrivateIpv6(value);
 }
 
 /** Validates a URL and its DNS answers. Throws ScrapeError when unsafe. */
@@ -184,6 +353,7 @@ export async function assertPublicUrl(raw: string): Promise<URL> {
   }
 
   const host = url.hostname.toLowerCase();
+  const bareHost = host.replace(/^\[|\]$/g, '');
   if (
     !host ||
     host === 'localhost' ||
@@ -196,16 +366,16 @@ export async function assertPublicUrl(raw: string): Promise<URL> {
   ) {
     throw new ScrapeError('That host is not allowed.');
   }
-  if (isIP(host) !== 0) {
+  if (ipVersion(bareHost) !== 0) {
     throw new ScrapeError('Paste the product page URL instead of a raw IP address.');
   }
-  if (!host.includes('.')) {
+  if (!bareHost.includes('.')) {
     throw new ScrapeError('That host is not a public website.');
   }
 
-  let addresses: Array<{ address: string }>;
+  let addresses: string[];
   try {
-    addresses = await lookup(host, { all: true, verbatim: true });
+    addresses = await lookupPublicAddresses(bareHost);
   } catch {
     throw new ScrapeError('Could not resolve that host. Check the link and try again.');
   }
@@ -213,8 +383,8 @@ export async function assertPublicUrl(raw: string): Promise<URL> {
   if (addresses.length === 0) {
     throw new ScrapeError('Could not resolve that host. Check the link and try again.');
   }
-  for (const entry of addresses) {
-    if (isPrivateIp(entry.address)) {
+  for (const address of addresses) {
+    if (isPrivateIp(address)) {
       throw new ScrapeError('That host resolves to a private network address.', 400, 'blocked_host');
     }
   }
@@ -592,9 +762,20 @@ async function readCapped(response: Response): Promise<{ body: string; truncated
   }
 
   return {
-    body: new TextDecoder('utf-8').decode(Buffer.concat(chunks)),
+    body: new TextDecoder('utf-8').decode(concatChunks(chunks)),
     truncated,
   };
+}
+
+/** Edge has no `Buffer`; concatenate the capped chunks manually. */
+function concatChunks(chunks: Uint8Array[]): Uint8Array {
+  const merged = new Uint8Array(chunks.reduce((total, chunk) => total + chunk.byteLength, 0));
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return merged;
 }
 
 /**

@@ -4,7 +4,7 @@ import { guardAdminApi } from '@/lib/auth-guard';
 import { apiError, ensureWritableStore, readJsonBody } from '@/lib/api';
 import { getSiteConfig, updateSiteConfig } from '@/lib/store/site-config';
 
-export const runtime = 'nodejs';
+export const runtime = 'edge';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
