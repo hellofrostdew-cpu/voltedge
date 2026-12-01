@@ -18,10 +18,12 @@ import { getLowestPriceOffer } from '@/lib/pricing';
 import { formatPrice } from '@/lib/utils';
 import { PageHeader, Panel, StatCard, Badge } from './dashboard-ui';
 
-export default function AdminDashboardPage() {
-  const products = readProducts();
-  const guides = getAllGuides();
-  const config = getSiteConfig();
+export default async function AdminDashboardPage() {
+  const [products, guides, config] = await Promise.all([
+    readProducts(),
+    getAllGuides(),
+    getSiteConfig(),
+  ]);
 
   const visible = products.filter((product) => product.visible !== false);
   const featured = products.filter((product) => product.featured);

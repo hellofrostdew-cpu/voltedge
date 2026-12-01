@@ -2,10 +2,12 @@ import { CategoryInfo } from '@/types/product';
 import { getSiteConfig } from '@/lib/store/site-config';
 
 /** Server-side category access. Client components receive these via props/context. */
-export function getCategories(): CategoryInfo[] {
-  return getSiteConfig().categories;
+export async function getCategories(): Promise<CategoryInfo[]> {
+  const config = await getSiteConfig();
+  return config.categories;
 }
 
-export function getCategoryById(id: string): CategoryInfo | undefined {
-  return getCategories().find((category) => category.id === id);
+export async function getCategoryById(id: string): Promise<CategoryInfo | undefined> {
+  const categories = await getCategories();
+  return categories.find((category) => category.id === id);
 }

@@ -10,8 +10,8 @@ export const metadata: Metadata = {
     'Filter and compare 160W GaN III chargers, Qi2 15W MagSafe stations, Ra98 monitor light bars, and 40Gbps Thunderbolt 4 hubs by technical specifications.',
 };
 
-export default function CatalogPage() {
-  const products = getAllProducts();
+export default async function CatalogPage() {
+  const products = await getAllProducts();
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">

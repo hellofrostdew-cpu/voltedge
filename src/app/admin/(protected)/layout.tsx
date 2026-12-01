@@ -12,9 +12,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-function storeIsWritable(): boolean {
+async function storeIsWritable(): Promise<boolean> {
   try {
-    assertWritable();
+    await assertWritable();
     return true;
   } catch {
     return false;
@@ -32,5 +32,5 @@ export default async function ProtectedAdminLayout({
     redirect('/admin/login');
   }
 
-  return <AdminShell writable={storeIsWritable()}>{children}</AdminShell>;
+  return <AdminShell writable={await storeIsWritable()}>{children}</AdminShell>;
 }

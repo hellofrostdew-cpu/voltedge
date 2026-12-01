@@ -46,13 +46,12 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const config = getSiteConfig();
-  const products = getAllProducts();
+  const [config, products] = await Promise.all([getSiteConfig(), getAllProducts()]);
 
   return (
     <html lang="en" className="dark">

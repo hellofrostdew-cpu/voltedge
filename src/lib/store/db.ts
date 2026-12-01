@@ -1,91 +1,219 @@
-import fs from 'fs';
-import path from 'path';
+import { StoreError } from './errors';
 
 /**
- * Low-level JSON persistence.
+ * Supabase (PostgREST) persistence layer.
  *
- * Writes are atomic (temp file + rename) and every overwrite keeps a timestamped
- * backup so a bad admin save can always be rolled back by hand.
+ * Replaces the old filesystem JSON store. Every helper talks to Supabase over
+ * HTTPS with the service_role key, so these functions only run on the server
+ * (Route Handlers, Server Components, Server Actions).
  *
- * NOTE: this store needs a writable, persistent filesystem. It works on a local
- * machine, a VPS, or a Docker volume. On read-only serverless platforms
- * (Vercel/Netlify functions) writes will throw EROFS — swap this module for a
- * database driver behind the same function signatures before deploying there.
+ * Design notes:
+ *  - No SDK dependency: PostgREST is a plain REST API, and a ~40-line client
+ *    keeps the Cloudflare Worker bundle small.
+ *  - URL + key are read lazily so a missing configuration produces a clear
+ *    StoreError at request time instead of crashing at import time.
+ *  - `cache: 'no-store'` everywhere: admin writes must be visible immediately.
+ *  - Errors surface the upstream message/status but never the API key.
  */
 
-export const DATA_DIR = path.join(process.cwd(), 'data');
-const BACKUP_DIR = path.join(DATA_DIR, 'backups');
-const MAX_BACKUPS_PER_FILE = 20;
+/** Table names are centralised so a typo fails in one place, not ten. */
+export const TABLES = {
+  products: 'products',
+  siteConfig: 'site_config',
+  guides: 'guides',
+  guideViews: 'guide_views',
+} as const;
 
-export interface ReadResult<T> {
-  data: T | null;
-  /** True when the JSON file was read and parsed successfully. */
-  fromDisk: boolean;
-  error?: string;
+export type TableName = (typeof TABLES)[keyof typeof TABLES];
+
+/** Row shape currently used by callers; kept loose until each store maps it. */
+export type Row = Record<string, unknown>;
+
+const REQUEST_TIMEOUT_MS = 10_000;
+const WRITE_PROBE_SLUG = '__store_write_probe__';
+
+interface SupabaseConfig {
+  url: string;
+  key: string;
 }
 
-function ensureDataDir(): void {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
+function readConfig(): SupabaseConfig {
+  const url = process.env.SUPABASE_URL?.trim().replace(/\/+$/, '');
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+
+  if (!url || !key) {
+    throw new StoreError(
+      'Supabase is not configured. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY for this environment.',
+      503
+    );
+  }
+
+  if (!/^https:\/\/[^\s]+$/i.test(url)) {
+    throw new StoreError('SUPABASE_URL must be an https:// URL.', 503);
+  }
+
+  return { url, key };
 }
 
-export function readJson<T = unknown>(fileName: string): ReadResult<T> {
-  const fullPath = path.join(DATA_DIR, fileName);
+/** Lets the admin UI say "not configured" without triggering a request. */
+export function isSupabaseConfigured(): boolean {
   try {
-    const raw = fs.readFileSync(fullPath, 'utf8');
-    return { data: JSON.parse(raw) as T, fromDisk: true };
+    readConfig();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function toStoreError(response: Response): Promise<StoreError> {
+  const raw = await response.text().catch(() => '');
+  let detail = raw.slice(0, 500);
+
+  try {
+    const parsed = JSON.parse(raw) as {
+      message?: string;
+      details?: string;
+      hint?: string;
+      code?: string;
+    };
+    detail = [parsed.message, parsed.details, parsed.hint, parsed.code && `code ${parsed.code}`]
+      .filter(Boolean)
+      .join(' — ');
+  } catch {
+    /* non-JSON error body: keep the raw text */
+  }
+
+  // 401/403 mean the key is missing/wrong/revoked, which is a deploy problem,
+  // not a bad user request.
+  const status = response.status === 401 || response.status === 403 ? 503 : 502;
+  const suffix = detail ? `: ${detail}` : '';
+  return new StoreError(`Supabase request failed (${response.status})${suffix}`, status);
+}
+
+async function request(path: string, init: RequestInit): Promise<Response> {
+  const { url, key } = readConfig();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(`${url}/rest/v1/${path}`, {
+      ...init,
+      cache: 'no-store',
+      signal: controller.signal,
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        ...(init.headers ?? {}),
+      },
+    });
+
+    if (!response.ok) throw await toStoreError(response);
+    return response;
+  } catch (error) {
+    if (error instanceof StoreError) throw error;
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new StoreError('Supabase request timed out.', 504);
+    }
+    const message = error instanceof Error ? error.message : String(error);
+    throw new StoreError(`Could not reach Supabase: ${message}`, 502);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function filterQuery(filters: Record<string, string> = {}): string {
+  const params = new URLSearchParams();
+  for (const [column, expression] of Object.entries(filters)) {
+    params.set(column, expression);
+  }
+  const query = params.toString();
+  return query ? `?${query}` : '';
+}
+
+export interface SelectOptions {
+  /** Columns to return; defaults to `*`. */
+  select?: string;
+  /** Raw PostgREST filters, e.g. `{ visible: 'eq.true' }`. */
+  filters?: Record<string, string>;
+  /** Raw order clause, e.g. `created_at.desc`. */
+  order?: string;
+  limit?: number;
+}
+
+/** Reads rows from a table. Never throws for an empty table. */
+export async function selectRows<T = Row>(
+  table: TableName,
+  options: SelectOptions = {}
+): Promise<T[]> {
+  const params = new URLSearchParams();
+  params.set('select', options.select ?? '*');
+  for (const [column, expression] of Object.entries(options.filters ?? {})) {
+    params.set(column, expression);
+  }
+  if (options.order) params.set('order', options.order);
+  if (options.limit !== undefined) params.set('limit', String(options.limit));
+
+  const response = await request(`${table}?${params.toString()}`, { method: 'GET' });
+  return (await response.json()) as T[];
+}
+
+/**
+ * Inserts rows, merging on conflict when `onConflict` is provided.
+ * `onConflict` must be a primary key or unique constraint, e.g. `id`.
+ */
+export async function upsertRows(
+  table: TableName,
+  rows: readonly Row[],
+  onConflict?: string
+): Promise<void> {
+  if (rows.length === 0) return;
+
+  const query = onConflict ? `?on_conflict=${encodeURIComponent(onConflict)}` : '';
+  await request(`${table}${query}`, {
+    method: 'POST',
+    headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+    body: JSON.stringify(rows),
+  });
+}
+
+/**
+ * Deletes matching rows. An empty filter set deletes the whole table, which is
+ * only allowed when the caller passes `{ allowAll: true }` to make the intent
+ * explicit.
+ */
+export async function deleteRows(
+  table: TableName,
+  filters: Record<string, string> = {},
+  options: { allowAll?: boolean } = {}
+): Promise<void> {
+  if (Object.keys(filters).length === 0 && !options.allowAll) {
+    throw new StoreError('Refusing to delete every row without allowAll.', 500);
+  }
+
+  await request(`${table}${filterQuery(filters)}`, {
+    method: 'DELETE',
+    headers: { Prefer: 'return=minimal' },
+  });
+}
+
+/**
+ * Verifies that Supabase is reachable and that the key may write.
+ *
+ * Uses a reserved row in `guide_views` so a read-only key fails here instead of
+ * during an admin save. The probe row is removed again immediately.
+ */
+export async function assertWritable(): Promise<void> {
+  try {
+    await upsertRows(
+      TABLES.guideViews,
+      [{ guide_slug: WRITE_PROBE_SLUG, views: 0 }],
+      'guide_slug'
+    );
+    await deleteRows(TABLES.guideViews, { guide_slug: `eq.${WRITE_PROBE_SLUG}` });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    const isMissing = (error as NodeJS.ErrnoException)?.code === 'ENOENT';
-    return { data: null, fromDisk: false, error: isMissing ? 'missing' : message };
+    throw new StoreError(`The Supabase store is not writable: ${message}`, 503);
   }
-}
-
-function timestamp(): string {
-  return new Date().toISOString().replace(/[:.]/g, '-');
-}
-
-function backup(fileName: string): void {
-  const fullPath = path.join(DATA_DIR, fileName);
-  if (!fs.existsSync(fullPath)) return;
-
-  fs.mkdirSync(BACKUP_DIR, { recursive: true });
-  const base = fileName.replace(/\.json$/, '');
-  fs.copyFileSync(fullPath, path.join(BACKUP_DIR, `${base}-${timestamp()}.json`));
-
-  const backups = fs
-    .readdirSync(BACKUP_DIR)
-    .filter((name) => name.startsWith(`${base}-`))
-    .sort();
-  for (const stale of backups.slice(0, Math.max(0, backups.length - MAX_BACKUPS_PER_FILE))) {
-    try {
-      fs.unlinkSync(path.join(BACKUP_DIR, stale));
-    } catch {
-      /* best effort */
-    }
-  }
-}
-
-/**
- * Atomically replaces a JSON file.
- *
- * All writes go through this single synchronous function, so within one Node
- * process two requests can never interleave a partial write. Across processes
- * the rename() is still atomic, meaning readers only ever see a complete file.
- */
-export function writeJson(fileName: string, data: unknown): void {
-  ensureDataDir();
-  const fullPath = path.join(DATA_DIR, fileName);
-  backup(fileName);
-
-  const tempPath = path.join(DATA_DIR, `.${fileName}.${process.pid}.tmp`);
-  fs.writeFileSync(tempPath, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
-  fs.renameSync(tempPath, fullPath);
-}
-
-/** Verifies the data directory accepts writes before the admin wastes a save. */
-export function assertWritable(): void {
-  ensureDataDir();
-  const probe = path.join(DATA_DIR, `.write-probe-${process.pid}`);
-  fs.writeFileSync(probe, 'ok', 'utf8');
-  fs.unlinkSync(probe);
 }

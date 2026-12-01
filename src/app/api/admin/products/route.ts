@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
   const denied = await guardAdminApi(req);
   if (denied) return denied;
 
-  return NextResponse.json({ products: readProducts() });
+  return NextResponse.json({ products: await readProducts() });
 }
 
 export async function POST(req: NextRequest) {
@@ -19,9 +19,9 @@ export async function POST(req: NextRequest) {
   if (denied) return denied;
 
   try {
-    ensureWritableStore();
+    await ensureWritableStore();
     const body = await readJsonBody(req);
-    const product = createProduct(body);
+    const product = await createProduct(body);
     revalidatePath('/', 'layout');
     return NextResponse.json({ product }, { status: 201 });
   } catch (error) {

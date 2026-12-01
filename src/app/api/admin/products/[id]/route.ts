@@ -16,10 +16,10 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
   if (denied) return denied;
 
   try {
-    ensureWritableStore();
+    await ensureWritableStore();
     const { id } = await context.params;
     const body = await readJsonBody(req);
-    const product = updateProduct(id, body);
+    const product = await updateProduct(id, body);
     revalidatePath('/', 'layout');
     return NextResponse.json({ product });
   } catch (error) {
@@ -32,9 +32,9 @@ export async function DELETE(req: NextRequest, context: RouteContext) {
   if (denied) return denied;
 
   try {
-    ensureWritableStore();
+    await ensureWritableStore();
     const { id } = await context.params;
-    deleteProduct(id);
+    await deleteProduct(id);
     revalidatePath('/', 'layout');
     return NextResponse.json({ ok: true });
   } catch (error) {

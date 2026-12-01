@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
   const denied = await guardAdminApi(req);
   if (denied) return denied;
 
-  return NextResponse.json({ config: getSiteConfig() });
+  return NextResponse.json({ config: await getSiteConfig() });
 }
 
 export async function PUT(req: NextRequest) {
@@ -19,9 +19,9 @@ export async function PUT(req: NextRequest) {
   if (denied) return denied;
 
   try {
-    ensureWritableStore();
+    await ensureWritableStore();
     const body = await readJsonBody(req);
-    const config = updateSiteConfig(body);
+    const config = await updateSiteConfig(body);
     revalidatePath('/', 'layout');
     return NextResponse.json({ config });
   } catch (error) {

@@ -11,8 +11,8 @@ interface ProductsPageProps {
 
 export default async function AdminProductsPage({ searchParams }: ProductsPageProps) {
   const { id, new: isNew } = await searchParams;
-  const products = readProducts();
-  const { categories } = getSiteConfig();
+  const products = await readProducts();
+  const { categories } = await getSiteConfig();
 
   return (
     <ProductsManager

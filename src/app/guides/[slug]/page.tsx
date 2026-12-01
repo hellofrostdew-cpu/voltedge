@@ -21,7 +21,7 @@ interface GuidePageProps {
 
 export async function generateMetadata({ params }: GuidePageProps): Promise<Metadata> {
   const { slug } = await params;
-  const guide = getGuideBySlug(slug);
+  const guide = await getGuideBySlug(slug);
   if (!guide) return { title: 'Guide Not Found' };
 
   return {
@@ -32,16 +32,18 @@ export async function generateMetadata({ params }: GuidePageProps): Promise<Meta
 
 export default async function GuideDetailPage({ params }: GuidePageProps) {
   const { slug } = await params;
-  const guide = getGuideBySlug(slug);
+  const guide = await getGuideBySlug(slug);
 
   if (!guide) {
     notFound();
   }
 
   const { frontmatter, content, headings } = guide;
-  const featuredProducts: Product[] = (frontmatter.featuredProducts || [])
-    .map((prodSlug) => getProductBySlug(prodSlug))
-    .filter((p): p is Product => p !== undefined);
+  const featuredProducts: Product[] = (
+    await Promise.all(
+      (frontmatter.featuredProducts || []).map((prodSlug) => getProductBySlug(prodSlug))
+    )
+  ).filter((p): p is Product => p !== undefined);
 
   return (
     <article className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-12">

@@ -15,7 +15,7 @@ export async function POST(_req: NextRequest, context: RouteContext) {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
       return NextResponse.json({ error: 'Invalid slug' }, { status: 400 });
     }
-    return NextResponse.json({ views: incrementGuideView(slug) });
+    return NextResponse.json({ views: await incrementGuideView(slug) });
   } catch {
     return NextResponse.json({ views: null }, { status: 204 });
   }

@@ -1,12 +1,27 @@
 import { CategoryInfo, PRODUCT_CATEGORY_IDS } from '@/types/product';
 import { SiteConfig } from '@/types/site-config';
-import { readJson, writeJson } from './db';
+import { TABLES, isSupabaseConfigured, selectRows, upsertRows } from './db';
 import { DEFAULT_SITE_CONFIG } from './default-site-config';
 import { DEFAULT_CATEGORIES } from './defaults';
 import { formatZodError, siteConfigSchema } from './schemas';
 import { StoreError } from './errors';
 
-const FILE = 'site-config.json';
+/**
+ * Site copy store. The single `site_config` row (id = 'default') holds the
+ * announcement bar, hero block and category copy.
+ */
+
+const ROW_ID = 'default';
+
+interface SiteConfigRow {
+  id: string;
+  announcement: unknown;
+  hero: unknown;
+  categories: unknown;
+  updated_at: string | null;
+}
+
+let warnedUnconfigured = false;
 
 function canonicalCategories(categories: CategoryInfo[]): CategoryInfo[] {
   // Keep the four fixed IDs, in a stable order, filling gaps from defaults.
@@ -24,28 +39,70 @@ function normalise(config: SiteConfig): SiteConfig {
   };
 }
 
-export function getSiteConfig(): SiteConfig {
-  const { data } = readJson(FILE);
-  if (data === null) return normalise(DEFAULT_SITE_CONFIG);
+function defaultConfig(): SiteConfig {
+  if (!warnedUnconfigured) {
+    warnedUnconfigured = true;
+    console.warn(
+      '[store] Supabase is not configured; serving the compiled-in default site config.'
+    );
+  }
+  return normalise(DEFAULT_SITE_CONFIG);
+}
 
-  const parsed = siteConfigSchema.safeParse(data);
+export async function getSiteConfig(): Promise<SiteConfig> {
+  if (!isSupabaseConfigured()) return defaultConfig();
+
+  const rows = await selectRows<SiteConfigRow>(TABLES.siteConfig, {
+    filters: { id: `eq.${ROW_ID}` },
+    limit: 1,
+  });
+
+  const row = rows[0];
+  if (!row) return normalise(DEFAULT_SITE_CONFIG);
+
+  const parsed = siteConfigSchema.safeParse({
+    announcement: row.announcement,
+    hero: row.hero,
+    categories: row.categories,
+    updatedAt: row.updated_at ?? undefined,
+  });
+
   if (!parsed.success) {
     console.warn(
-      `[store] ${FILE} failed validation, serving built-in defaults: ${formatZodError(parsed.error)}`
+      `[store] site_config row failed validation, serving built-in defaults: ${formatZodError(
+        parsed.error
+      )}`
     );
     return normalise(DEFAULT_SITE_CONFIG);
   }
+
   return normalise(parsed.data as SiteConfig);
 }
 
-export function updateSiteConfig(input: Record<string, unknown>): SiteConfig {
+export async function updateSiteConfig(input: Record<string, unknown>): Promise<SiteConfig> {
   const parsed = siteConfigSchema.safeParse({
     ...input,
     updatedAt: new Date().toISOString(),
   });
-  if (!parsed.success) throw new StoreError(formatZodError(parsed.error));
+  if (!parsed.success) {
+    throw new StoreError(formatZodError(parsed.error));
+  }
 
   const next = normalise(parsed.data as SiteConfig);
-  writeJson(FILE, next);
+
+  await upsertRows(
+    TABLES.siteConfig,
+    [
+      {
+        id: ROW_ID,
+        announcement: next.announcement,
+        hero: next.hero,
+        categories: next.categories,
+        updated_at: next.updatedAt,
+      },
+    ],
+    'id'
+  );
+
   return next;
 }

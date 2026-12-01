@@ -11,8 +11,8 @@ interface GuidesPageProps {
 
 export default async function AdminGuidesPage({ searchParams }: GuidesPageProps) {
   const { slug } = await searchParams;
-  const guides = getAllGuides();
-  const products = readProducts().map((product) => ({ slug: product.slug, name: product.name }));
+  const guides = await getAllGuides();
+  const products = (await readProducts()).map((product) => ({ slug: product.slug, name: product.name }));
 
   return <GuidesManager initialGuides={guides} products={products} initialSlug={slug} />;
 }

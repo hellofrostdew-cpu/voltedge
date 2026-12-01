@@ -40,12 +40,19 @@ Open http://localhost:3000. Admin login is at `/admin/login` and is guarded by
 | `npm run lint` | Lint |
 | `npm run typecheck` | `tsc --noEmit` |
 
-## Data storage note
+## Data storage
 
-`src/lib/store/db.ts` writes to `data/` on the local filesystem. That works on a
-local machine, VPS or Docker volume, but **not on read-only serverless
-platforms**. A hosted deployment needs a database-backed store behind the same
-function signatures.
+Content lives in Supabase Postgres. Run `supabase/schema.sql` once in the
+Supabase SQL Editor to create the tables and seed them from `data/products.json`,
+`data/site-config.json`, `content/guides/*.md` and `data/guide-views.json`.
+Then set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`.
+
+`src/lib/store/db.ts` talks to Supabase's PostgREST API directly (no SDK) and
+runs on the Edge runtime. The `data/*.json` files are kept only as the seed
+source; they are no longer read at runtime.
+
+Without Supabase credentials the app still starts and serves the compiled-in
+default catalogue/copy, but every admin save fails with a clear 503.
 
 ## Environment variables
 

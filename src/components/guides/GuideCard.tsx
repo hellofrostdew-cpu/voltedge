@@ -2,17 +2,18 @@ import React from 'react';
 import Link from 'next/link';
 import { Clock, ArrowRight, Calendar, Eye } from 'lucide-react';
 import { Guide } from '@/types/guide';
+import { CategoryInfo } from '@/types/product';
 import { Badge } from '@/components/ui/Badge';
 import { SafeImage } from '@/components/ui/SafeImage';
-import { getCategoryById } from '@/lib/data/categories';
 
 interface GuideCardProps {
   guide: Guide;
+  categories: CategoryInfo[];
 }
 
-export function GuideCard({ guide }: GuideCardProps) {
+export function GuideCard({ guide, categories }: GuideCardProps) {
   const { slug, frontmatter } = guide;
-  const category = getCategoryById(frontmatter.category);
+  const category = categories.find((entry) => entry.id === frontmatter.category);
 
   return (
     <Link

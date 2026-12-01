@@ -25,7 +25,11 @@ returns trigger
 language plpgsql
 as $$
 begin
-  new.updated_at = now();
+  -- Callers that set updated_at explicitly (admin edits, product saves) keep
+  -- their value; rows updated without touching it get the current timestamp.
+  if new.updated_at is not distinct from old.updated_at then
+    new.updated_at = now();
+  end if;
   return new;
 end;
 $$;

@@ -35,11 +35,11 @@ const CATEGORY_ICONS: Record<string, typeof Zap> = {
   Compass,
 };
 
-export default function HomePage() {
-  const { hero, categories } = getSiteConfig();
-  const featuredProducts = getFeaturedProducts();
-  const allProducts = getAllProducts();
-  const guides = getAllGuides();
+export default async function HomePage() {
+  const { hero, categories } = await getSiteConfig();
+  const featuredProducts = await getFeaturedProducts();
+  const allProducts = await getAllProducts();
+  const guides = await getAllGuides();
 
   const heroMediaType = hero.mediaType ?? 'gradient';
   const heroMediaUrl = hero.mediaUrl?.trim();
@@ -271,7 +271,7 @@ export default function HomePage() {
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
           {guides.map((guide) => (
-            <GuideCard key={guide.slug} guide={guide} />
+            <GuideCard key={guide.slug} guide={guide} categories={categories} />
           ))}
         </div>
       </section>

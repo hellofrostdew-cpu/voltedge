@@ -16,7 +16,7 @@ export async function GET(req: NextRequest, context: RouteContext) {
   if (denied) return denied;
 
   const { slug } = await context.params;
-  const guide = getGuideInput(slug);
+  const guide = await getGuideInput(slug);
   if (!guide) return NextResponse.json({ error: 'Guide not found.' }, { status: 404 });
   return NextResponse.json({ guide });
 }
@@ -26,10 +26,10 @@ export async function PATCH(req: NextRequest, context: RouteContext) {
   if (denied) return denied;
 
   try {
-    ensureWritableStore();
+    await ensureWritableStore();
     const { slug } = await context.params;
     const body = await readJsonBody(req);
-    const guide = updateGuide(slug, body.guide ?? body);
+    const guide = await updateGuide(slug, body.guide ?? body);
     revalidatePath('/', 'layout');
     return NextResponse.json({ slug: guide.slug });
   } catch (error) {
@@ -42,9 +42,9 @@ export async function DELETE(req: NextRequest, context: RouteContext) {
   if (denied) return denied;
 
   try {
-    ensureWritableStore();
+    await ensureWritableStore();
     const { slug } = await context.params;
-    deleteGuide(slug);
+    await deleteGuide(slug);
     revalidatePath('/', 'layout');
     return NextResponse.json({ ok: true });
   } catch (error) {

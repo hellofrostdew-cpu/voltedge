@@ -1,42 +1,154 @@
-import { Product } from '@/types/product';
+import { Product, ProductCategory } from '@/types/product';
 import { DEFAULT_PRODUCTS } from './defaults';
-import { readJson, writeJson } from './db';
-import { formatZodError, productSchema, productsFileSchema } from './schemas';
+import {
+  TABLES,
+  deleteRows,
+  isSupabaseConfigured,
+  selectRows,
+  upsertRows,
+  type Row,
+} from './db';
+import { formatZodError, productSchema } from './schemas';
 import { StoreError } from './errors';
 
-const FILE = 'products.json';
+/**
+ * Product store backed by the `products` table.
+ *
+ * `images`, `specs` and `offers` stay JSONB because the admin CMS edits whole
+ * product documents; everything else is a normal column.
+ */
 
-/** Reads every product from disk, falling back to the compiled-in seed. */
-export function readProducts(): Product[] {
-  const { data } = readJson(FILE);
-  if (data === null) return DEFAULT_PRODUCTS.map((p) => ({ ...p }));
+interface ProductRow {
+  id: string;
+  slug: string;
+  name: string;
+  brand: string | null;
+  category: string;
+  short_description: string | null;
+  description: string | null;
+  images: unknown;
+  specs: unknown;
+  offers: unknown;
+  rating: number | string | null;
+  review_count: number | string | null;
+  featured: boolean | null;
+  bestseller: boolean | null;
+  promo_code: string | null;
+  custom_discount_badge: string | null;
+  video_url: string | null;
+  visible: boolean | null;
+  created_at: string | null;
+  updated_at: string | null;
+}
 
-  const parsed = productsFileSchema.safeParse(data);
-  if (!parsed.success) {
+let warnedUnconfigured = false;
+
+/** Local dev without Supabase still renders the compiled-in catalogue. */
+function defaultProducts(): Product[] {
+  if (!warnedUnconfigured) {
+    warnedUnconfigured = true;
     console.warn(
-      `[store] ${FILE} failed validation, serving built-in defaults: ${formatZodError(parsed.error)}`
+      '[store] Supabase is not configured; serving the compiled-in default products.'
     );
-    return DEFAULT_PRODUCTS.map((p) => ({ ...p }));
   }
-  return parsed.data as Product[];
+  return DEFAULT_PRODUCTS.map((product) => ({ ...product }));
 }
 
-function persist(products: Product[]): Product[] {
-  const parsed = productsFileSchema.parse(products);
-  writeJson(FILE, parsed);
-  return parsed as Product[];
+function asArray<T>(value: unknown): T[] {
+  return Array.isArray(value) ? (value as T[]) : [];
 }
 
-export function publicProducts(): Product[] {
-  return readProducts().filter((product) => product.visible !== false);
+function rowToProduct(row: ProductRow): Product {
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    brand: row.brand || undefined,
+    category: row.category as ProductCategory,
+    shortDescription: row.short_description ?? '',
+    description: row.description || undefined,
+    images: asArray<string>(row.images),
+    specs: asArray<Product['specs'][number]>(row.specs),
+    offers: asArray<Product['offers'][number]>(row.offers),
+    rating: Number(row.rating ?? 0),
+    reviewCount: Number(row.review_count ?? 0),
+    featured: row.featured ?? false,
+    bestseller: row.bestseller ?? false,
+    promoCode: row.promo_code || undefined,
+    customDiscountBadge: row.custom_discount_badge || undefined,
+    videoUrl: row.video_url || undefined,
+    visible: row.visible ?? true,
+    createdAt: row.created_at ?? undefined,
+    updatedAt: row.updated_at ?? undefined,
+  };
 }
 
-export function findProductBySlug(slug: string): Product | undefined {
-  return publicProducts().find((product) => product.slug === slug);
+function productToRow(product: Product): Row {
+  const now = new Date().toISOString();
+  return {
+    id: product.id,
+    slug: product.slug,
+    name: product.name,
+    brand: product.brand ?? '',
+    category: product.category,
+    short_description: product.shortDescription,
+    description: product.description ?? '',
+    images: product.images,
+    specs: product.specs,
+    offers: product.offers,
+    rating: product.rating,
+    review_count: product.reviewCount,
+    featured: product.featured ?? false,
+    bestseller: product.bestseller ?? false,
+    promo_code: product.promoCode ?? null,
+    custom_discount_badge: product.customDiscountBadge ?? null,
+    video_url: product.videoUrl ?? null,
+    visible: product.visible !== false,
+    created_at: product.createdAt ?? now,
+    updated_at: product.updatedAt ?? now,
+  };
 }
 
-export function findProductById(id: string): Product | undefined {
-  return readProducts().find((product) => product.id === id);
+/** Reads every product. Rows that no longer validate are skipped, not fatal. */
+export async function readProducts(): Promise<Product[]> {
+  if (!isSupabaseConfigured()) return defaultProducts();
+
+  const rows = await selectRows<ProductRow>(TABLES.products, {
+    order: 'created_at.desc.nullslast,id.asc',
+  });
+
+  const products: Product[] = [];
+  for (const row of rows) {
+    const parsed = productSchema.safeParse(rowToProduct(row));
+    if (!parsed.success) {
+      console.warn(
+        `[store] skipping invalid product row "${row.id}": ${formatZodError(parsed.error)}`
+      );
+      continue;
+    }
+    products.push(parsed.data as Product);
+  }
+  return products;
+}
+
+async function persist(product: Product): Promise<void> {
+  const parsed = productSchema.parse(product);
+  await upsertRows(TABLES.products, [productToRow(parsed as Product)], 'id');
+}
+
+export async function publicProducts(): Promise<Product[]> {
+  const products = await readProducts();
+  return products.filter((product) => product.visible !== false);
+}
+
+export async function findProductBySlug(slug: string): Promise<Product | undefined> {
+  const products = await publicProducts();
+  return products.find((product) => product.slug === slug);
+}
+
+export async function findProductById(id: string): Promise<Product | undefined> {
+  const products = await readProducts();
+  return products.find((product) => product.id === id);
 }
 
 function assertSlugAvailable(products: Product[], slug: string, ignoreId?: string): void {
@@ -46,7 +158,7 @@ function assertSlugAvailable(products: Product[], slug: string, ignoreId?: strin
   }
 }
 
-export function createProduct(input: Record<string, unknown>): Product {
+export async function createProduct(input: Record<string, unknown>): Promise<Product> {
   const now = new Date().toISOString();
   const candidate = {
     ...input,
@@ -58,14 +170,17 @@ export function createProduct(input: Record<string, unknown>): Product {
   const parsed = productSchema.safeParse(candidate);
   if (!parsed.success) throw new StoreError(formatZodError(parsed.error));
 
-  const products = readProducts();
+  const products = await readProducts();
   assertSlugAvailable(products, parsed.data.slug);
-  persist([parsed.data as Product, ...products]);
+  await persist(parsed.data as Product);
   return parsed.data as Product;
 }
 
-export function updateProduct(id: string, input: Record<string, unknown>): Product {
-  const products = readProducts();
+export async function updateProduct(
+  id: string,
+  input: Record<string, unknown>
+): Promise<Product> {
+  const products = await readProducts();
   const existing = products.find((p) => p.id === id);
   if (!existing) throw new StoreError('Product not found.', 404);
 
@@ -79,14 +194,14 @@ export function updateProduct(id: string, input: Record<string, unknown>): Produ
   if (!parsed.success) throw new StoreError(formatZodError(parsed.error));
 
   assertSlugAvailable(products, parsed.data.slug, id);
-  persist(products.map((p) => (p.id === id ? (parsed.data as Product) : p)));
+  await persist(parsed.data as Product);
   return parsed.data as Product;
 }
 
-export function deleteProduct(id: string): void {
-  const products = readProducts();
+export async function deleteProduct(id: string): Promise<void> {
+  const products = await readProducts();
   if (!products.some((p) => p.id === id)) {
     throw new StoreError('Product not found.', 404);
   }
-  persist(products.filter((p) => p.id !== id));
+  await deleteRows(TABLES.products, { id: `eq.${id}` });
 }

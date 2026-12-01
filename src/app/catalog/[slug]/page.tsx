@@ -34,7 +34,7 @@ interface ProductPageProps {
 
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const product = await getProductBySlug(slug);
   if (!product) {
     return { title: 'Product Not Found' };
   }
@@ -48,17 +48,17 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
 export default async function ProductDetailPage({ params }: ProductPageProps) {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const product = await getProductBySlug(slug);
 
   if (!product) {
     notFound();
   }
 
-  const category = getCategoryById(product.category);
+  const category = await getCategoryById(product.category);
   const bestOffer = getLowestPriceOffer(product);
   const primaryTrackingUrl = resolveOfferTrackingUrl(bestOffer, product.slug);
   const video = parseVideoUrl(product.videoUrl);
-  const relatedProducts = getProductsByCategory(product.category)
+  const relatedProducts = (await getProductsByCategory(product.category))
     .filter((p) => p.id !== product.id)
     .slice(0, 4);
 

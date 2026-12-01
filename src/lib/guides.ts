@@ -1,13 +1,31 @@
-import fs from 'fs';
-import path from 'path';
-import matter from 'gray-matter';
 import { Guide, GuideFrontmatter, GuideHeading } from '@/types/guide';
+import { ProductCategory } from '@/types/product';
 import { slugify } from './utils';
 import { formatZodError, guideInputSchema, type GuideInput } from './store/schemas';
-import { getGuideViews } from './store/views';
+import { getGuideViews, getViewsFor } from './store/views';
+import { TABLES, deleteRows, isSupabaseConfigured, selectRows, upsertRows, type Row } from './store/db';
 import { StoreError } from './store/errors';
 
-const GUIDES_DIR = path.join(process.cwd(), 'content/guides');
+/**
+ * Buying guides, stored in the `guides` table (one row per guide) instead of
+ * markdown files on disk. The read shape stays identical, so pages and the
+ * admin editor did not change.
+ */
+
+interface GuideRow {
+  slug: string;
+  title: string;
+  excerpt: string;
+  content: string;
+  published_at: string | null;
+  updated_at: string | null;
+  author: string;
+  author_role: string;
+  category: string;
+  cover_image: string;
+  reading_time: string;
+  featured_products: unknown;
+}
 
 function extractHeadings(markdown: string): GuideHeading[] {
   const lines = markdown.split('\n');
@@ -28,51 +46,91 @@ function extractHeadings(markdown: string): GuideHeading[] {
   return headings;
 }
 
-function guidePath(slug: string): string {
-  return path.join(GUIDES_DIR, `${slug}.md`);
+/** `published_at`/`updated_at` come back as timestamps; the UI wants YYYY-MM-DD. */
+function dateOnly(value: string | null): string {
+  if (!value) return '';
+  return value.slice(0, 10);
 }
 
-function readGuideFile(fileName: string, views?: number): Guide {
-  const slug = fileName.replace(/\.md$/, '');
-  const fullPath = path.join(GUIDES_DIR, fileName);
-  const fileContents = fs.readFileSync(fullPath, 'utf8');
-  const { data, content } = matter(fileContents);
+/** Date-only input -> an explicit UTC midnight timestamp for Postgres. */
+function timestamp(date: string): string {
+  return `${date}T00:00:00.000Z`;
+}
 
+function stringArray(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+}
+
+function rowToGuide(row: GuideRow, views: number): Guide {
   return {
-    slug,
-    frontmatter: data as GuideFrontmatter,
-    content,
-    headings: extractHeadings(content),
-    views: views ?? 0,
+    slug: row.slug,
+    frontmatter: {
+      title: row.title,
+      excerpt: row.excerpt,
+      publishedAt: dateOnly(row.published_at),
+      updatedAt: dateOnly(row.updated_at),
+      author: row.author,
+      authorRole: row.author_role,
+      category: row.category as ProductCategory,
+      coverImage: row.cover_image,
+      readingTime: row.reading_time,
+      featuredProducts: stringArray(row.featured_products),
+    },
+    content: row.content,
+    headings: extractHeadings(row.content),
+    views,
   };
 }
 
-export function getAllGuides(): Guide[] {
-  if (!fs.existsSync(GUIDES_DIR)) return [];
-
-  const views = getGuideViews();
-  const fileNames = fs
-    .readdirSync(GUIDES_DIR)
-    .filter((file) => file.endsWith('.md') && !file.startsWith('.'));
-
-  return fileNames
-    .map((fileName) => readGuideFile(fileName, views[fileName.replace(/\.md$/, '')]))
-    .sort(
-      (a, b) =>
-        new Date(b.frontmatter.publishedAt).getTime() -
-        new Date(a.frontmatter.publishedAt).getTime()
-    );
+function guideToRow(input: GuideInput): Row {
+  return {
+    slug: input.slug,
+    title: input.title,
+    excerpt: input.excerpt,
+    content: input.content,
+    published_at: timestamp(input.publishedAt),
+    updated_at: timestamp(input.updatedAt),
+    author: input.author,
+    author_role: input.authorRole,
+    category: input.category,
+    cover_image: input.coverImage,
+    reading_time: input.readingTime || estimateReadingTime(input.content),
+    featured_products: input.featuredProducts,
+  };
 }
 
-export function getGuideBySlug(slug: string): Guide | undefined {
+export async function getAllGuides(): Promise<Guide[]> {
+  if (!isSupabaseConfigured()) return [];
+
+  const [rows, views] = await Promise.all([
+    selectRows<GuideRow>(TABLES.guides, {
+      order: 'published_at.desc.nullslast,slug.asc',
+    }),
+    getGuideViews(),
+  ]);
+
+  return rows.map((row) => rowToGuide(row, views[row.slug] ?? 0));
+}
+
+export async function getGuideBySlug(slug: string): Promise<Guide | undefined> {
   const safe = safeSlug(slug);
-  if (!safe || !fs.existsSync(guidePath(safe))) return undefined;
-  return readGuideFile(`${safe}.md`, getGuideViews()[safe]);
+  if (!safe || !isSupabaseConfigured()) return undefined;
+
+  const [rows, views] = await Promise.all([
+    selectRows<GuideRow>(TABLES.guides, {
+      filters: { slug: `eq.${safe}` },
+      limit: 1,
+    }),
+    getViewsFor(safe),
+  ]);
+
+  const row = rows[0];
+  return row ? rowToGuide(row, views) : undefined;
 }
 
 /** Raw, editable shape used by the admin guide editor. */
-export function getGuideInput(slug: string): GuideInput | undefined {
-  const guide = getGuideBySlug(slug);
+export async function getGuideInput(slug: string): Promise<GuideInput | undefined> {
+  const guide = await getGuideBySlug(slug);
   if (!guide) return undefined;
   return {
     slug: guide.slug,
@@ -98,51 +156,83 @@ function parseInput(input: unknown): GuideInput {
   return parsed.data;
 }
 
-function serialise(input: GuideInput): string {
-  return matter.stringify(input.content, {
-    title: input.title,
-    excerpt: input.excerpt,
-    publishedAt: input.publishedAt,
-    updatedAt: input.updatedAt,
-    author: input.author,
-    authorRole: input.authorRole,
-    category: input.category,
-    coverImage: input.coverImage,
-    readingTime: input.readingTime || estimateReadingTime(input.content),
-    featuredProducts: input.featuredProducts,
+async function slugExists(slug: string): Promise<boolean> {
+  const rows = await selectRows<{ slug: string }>(TABLES.guides, {
+    select: 'slug',
+    filters: { slug: `eq.${slug}` },
+    limit: 1,
   });
+  return rows.length > 0;
 }
 
-export function createGuide(rawInput: unknown): Guide {
+export async function createGuide(rawInput: unknown): Promise<Guide> {
   const input = parseInput(rawInput);
-  if (fs.existsSync(guidePath(input.slug))) {
+  if (await slugExists(input.slug)) {
     throw new StoreError(`A guide with the slug "${input.slug}" already exists.`, 409);
   }
-  fs.mkdirSync(GUIDES_DIR, { recursive: true });
-  fs.writeFileSync(guidePath(input.slug), serialise(input), 'utf8');
-  return readGuideFile(`${input.slug}.md`);
+
+  await upsertRows(TABLES.guides, [guideToRow(input)], 'slug');
+
+  return {
+    slug: input.slug,
+    frontmatter: {
+      title: input.title,
+      excerpt: input.excerpt,
+      publishedAt: input.publishedAt,
+      updatedAt: input.updatedAt,
+      author: input.author,
+      authorRole: input.authorRole,
+      category: input.category as ProductCategory,
+      coverImage: input.coverImage,
+      readingTime: input.readingTime || estimateReadingTime(input.content),
+      featuredProducts: input.featuredProducts,
+    },
+    content: input.content,
+    headings: extractHeadings(input.content),
+    views: 0,
+  };
 }
 
-export function updateGuide(previousSlug: string, rawInput: unknown): Guide {
+export async function updateGuide(previousSlug: string, rawInput: unknown): Promise<Guide> {
   const previous = safeSlug(previousSlug);
-  if (!previous || !fs.existsSync(guidePath(previous))) {
+  if (!previous || !(await slugExists(previous))) {
     throw new StoreError('Guide not found.', 404);
   }
 
   const input = parseInput(rawInput);
-  if (input.slug !== previous && fs.existsSync(guidePath(input.slug))) {
+  if (input.slug !== previous && (await slugExists(input.slug))) {
     throw new StoreError(`A guide with the slug "${input.slug}" already exists.`, 409);
   }
 
-  fs.writeFileSync(guidePath(input.slug), serialise(input), 'utf8');
-  if (input.slug !== previous) fs.unlinkSync(guidePath(previous));
-  return readGuideFile(`${input.slug}.md`);
+  await upsertRows(TABLES.guides, [guideToRow(input)], 'slug');
+  if (input.slug !== previous) {
+    await deleteRows(TABLES.guides, { slug: `eq.${previous}` });
+  }
+
+  return {
+    slug: input.slug,
+    frontmatter: {
+      title: input.title,
+      excerpt: input.excerpt,
+      publishedAt: input.publishedAt,
+      updatedAt: input.updatedAt,
+      author: input.author,
+      authorRole: input.authorRole,
+      category: input.category as ProductCategory,
+      coverImage: input.coverImage,
+      readingTime: input.readingTime || estimateReadingTime(input.content),
+      featuredProducts: input.featuredProducts,
+    },
+    content: input.content,
+    headings: extractHeadings(input.content),
+    views: 0,
+  };
 }
 
-export function deleteGuide(slug: string): void {
+export async function deleteGuide(slug: string): Promise<void> {
   const safe = safeSlug(slug);
-  if (!safe || !fs.existsSync(guidePath(safe))) {
+  if (!safe || !(await slugExists(safe))) {
     throw new StoreError('Guide not found.', 404);
   }
-  fs.unlinkSync(guidePath(safe));
+  await deleteRows(TABLES.guides, { slug: `eq.${safe}` });
 }
