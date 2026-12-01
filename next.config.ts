@@ -3,6 +3,9 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  experimental: {
+    globalNotFound: true,
+  },
   // Keeps file tracing anchored to this project instead of walking up to $HOME.
   outputFileTracingRoot: path.join(process.cwd()),
   images: {

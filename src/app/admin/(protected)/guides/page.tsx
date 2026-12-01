@@ -3,6 +3,8 @@ import { GuidesManager } from '@/components/admin/GuidesManager';
 import { getAllGuides } from '@/lib/guides';
 import { readProducts } from '@/lib/store/products';
 
+export const runtime = 'edge';
+
 export const dynamic = 'force-dynamic';
 
 interface GuidesPageProps {

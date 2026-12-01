@@ -1,6 +1,8 @@
 import React from 'react';
 import type { Metadata } from 'next';
 
+export const runtime = 'edge';
+
 export const metadata: Metadata = {
   title: 'Terms of Service',
   description: 'Terms of service and pricing disclaimer for VoltEdge.',

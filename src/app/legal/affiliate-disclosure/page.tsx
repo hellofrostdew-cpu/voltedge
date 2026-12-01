@@ -1,6 +1,8 @@
 import React from 'react';
 import type { Metadata } from 'next';
 
+export const runtime = 'edge';
+
 export const metadata: Metadata = {
   title: 'FTC Affiliate Disclosure',
   description: 'Full FTC affiliate compliance and monetization disclosure for VoltEdge.',

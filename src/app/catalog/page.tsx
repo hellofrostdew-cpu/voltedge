@@ -4,6 +4,8 @@ import { getAllProducts } from '@/lib/data/products';
 import { CatalogClient } from '@/components/catalog/CatalogClient';
 import { Badge } from '@/components/ui/Badge';
 
+export const runtime = 'edge';
+
 export const metadata: Metadata = {
   title: 'Interactive Smart Tech Catalog — GaN Chargers, MagSafe & Desk Gear',
   description:

@@ -5,6 +5,8 @@ import { getCategories } from '@/lib/data/categories';
 import { GuideCard } from '@/components/guides/GuideCard';
 import { Badge } from '@/components/ui/Badge';
 
+export const runtime = 'edge';
+
 export const metadata: Metadata = {
   title: 'Smart Tech & Desk Setup Buying Guides (2026)',
   description:

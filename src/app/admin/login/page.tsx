@@ -6,6 +6,8 @@ import { ArrowLeft, Zap } from 'lucide-react';
 import { LoginForm } from '@/components/admin/LoginForm';
 import { isAdminRequest } from '@/lib/auth-guard';
 
+export const runtime = 'edge';
+
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {

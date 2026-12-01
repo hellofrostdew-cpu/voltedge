@@ -2,6 +2,8 @@ import React from 'react';
 import Link from 'next/link';
 import { Cpu, ArrowLeft } from 'lucide-react';
 
+export const runtime = 'edge';
+
 export default function NotFound() {
   return (
     <div className="mx-auto flex max-w-xl flex-col items-center justify-center px-4 py-24 text-center">

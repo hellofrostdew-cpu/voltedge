@@ -2,14 +2,12 @@ import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import { Calendar, Clock, User, ChevronRight, Eye } from 'lucide-react';
 import { getAllGuides, getGuideBySlug } from '@/lib/guides';
 import { getProductBySlug } from '@/lib/data/products';
-import { slugify } from '@/lib/utils';
 import { Product } from '@/types/product';
 import { TableOfContents } from '@/components/guides/TableOfContents';
+import { MarkdownBody } from '@/components/guides/MarkdownBody';
 import { GuideViewTracker } from '@/components/guides/GuideViewTracker';
 import { ProductCard } from '@/components/catalog/ProductCard';
 import { Badge } from '@/components/ui/Badge';
@@ -18,6 +16,8 @@ import { SafeImage } from '@/components/ui/SafeImage';
 interface GuidePageProps {
   params: Promise<{ slug: string }>;
 }
+
+export const runtime = 'edge';
 
 export async function generateMetadata({ params }: GuidePageProps): Promise<Metadata> {
   const { slug } = await params;
@@ -117,21 +117,7 @@ export default async function GuideDetailPage({ params }: GuidePageProps) {
         {/* Right: Markdown Body */}
         <div className="lg:col-span-8 order-1 lg:order-2">
           <div className="prose-tech rounded-3xl border border-slate-800/90 bg-slate-900/40 p-6 sm:p-10">
-            <ReactMarkdown
-              remarkPlugins={[remarkGfm]}
-              components={{
-                h2: ({ children }) => {
-                  const id = slugify(String(children));
-                  return <h2 id={id}>{children}</h2>;
-                },
-                h3: ({ children }) => {
-                  const id = slugify(String(children));
-                  return <h3 id={id}>{children}</h3>;
-                },
-              }}
-            >
-              {content}
-            </ReactMarkdown>
+            <MarkdownBody content={content} />
           </div>
         </div>
       </div>

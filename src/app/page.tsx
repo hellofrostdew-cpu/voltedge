@@ -35,6 +35,8 @@ const CATEGORY_ICONS: Record<string, typeof Zap> = {
   Compass,
 };
 
+export const runtime = 'edge';
+
 export default async function HomePage() {
   const { hero, categories } = await getSiteConfig();
   const featuredProducts = await getFeaturedProducts();

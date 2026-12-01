@@ -5,6 +5,8 @@ import { AdminShell } from '@/components/admin/AdminShell';
 import { isAdminRequest } from '@/lib/auth-guard';
 import { assertWritable } from '@/lib/store/db';
 
+export const runtime = 'edge';
+
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {

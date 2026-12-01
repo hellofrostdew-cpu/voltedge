@@ -18,6 +18,8 @@ const inter = Inter({
  * whole tree renders per-request. At this content volume the cost is nil and it
  * guarantees an admin save is visible on the next page load.
  */
+export const runtime = 'edge';
+
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
