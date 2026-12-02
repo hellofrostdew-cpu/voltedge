@@ -23,7 +23,13 @@ export const runtime = 'edge';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://voltedge.vercel.app'),
+  metadataBase: new URL(
+    (() => {
+      const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+      if (!raw) return 'https://voltedge.vercel.app';
+      return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+    })()
+  ),
   title: {
     default: 'VoltEdge | Next-Gen Smart Tech, GaN Chargers & Desk Essentials',
     template: '%s | VoltEdge Hardware Lab',
