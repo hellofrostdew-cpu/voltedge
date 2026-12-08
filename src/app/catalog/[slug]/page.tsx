@@ -42,9 +42,20 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   }
 
   const bestOffer = getLowestPriceOffer(product);
+  const path = `/catalog/${product.slug}`;
+  const title = `${product.name} — Specs & Best Deal (${formatPrice(bestOffer.price)})`;
   return {
-    title: `${product.name} — Specs & Best Deal (${formatPrice(bestOffer.price)})`,
+    title,
     description: product.shortDescription,
+    alternates: { canonical: path },
+    openGraph: {
+      type: 'website',
+      locale: 'en_US',
+      siteName: 'VoltEdge',
+      url: path,
+      title,
+      description: product.shortDescription,
+    },
   };
 }
 

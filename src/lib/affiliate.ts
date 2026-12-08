@@ -12,10 +12,23 @@ export function buildAwinLink(
   )}&ued=${encodeURIComponent(destinationUrl)}`;
 }
 
+/** Offers imported from Awin already carry tracking; wrapping them again adds a hop and loses the clickref. */
+function isAwinUrl(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.replace(/^www\./, '').toLowerCase();
+    return host === 'awin1.com' || host === 'awin.com';
+  } catch {
+    return false;
+  }
+}
+
 export function resolveOfferTrackingUrl(offer: StoreOffer, productSlug: string): string {
   const clickRef = `ve_${productSlug}_${offer.storeName.toLowerCase().replace(/\s+/g, '')}`;
+  if (isAwinUrl(offer.url)) return offer.url;
   if (offer.network === 'awin' || offer.network === 'aliexpress') {
     return buildAwinLink(offer.url, offer.advertiserId, clickRef);
   }
-  return buildAwinLink(offer.url, '6378', clickRef);
+  // Direct merchant links are not Awin destinations; forcing a merchant ID
+  // would send the click to the wrong advertiser.
+  return offer.url;
 }

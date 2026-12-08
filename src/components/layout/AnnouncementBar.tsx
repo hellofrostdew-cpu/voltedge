@@ -20,7 +20,7 @@ export function AnnouncementBar({ config, products = [] }: AnnouncementBarProps)
     ? products.map((product) => {
         const bestOffer = getLowestPriceOffer(product);
         const discount = bestOffer.originalPrice
-          ? calculateDiscountPercentage(bestOffer.originalPrice, bestOffer.price) ?? 0
+          ? calculateDiscountPercentage(bestOffer.price, bestOffer.originalPrice) ?? 0
           : 0;
         return {
           id: product.id,

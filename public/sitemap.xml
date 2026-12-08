@@ -1,32 +1,32 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://voltedge.vercel.app/</loc>
+    <loc>https://voltedge-dy4.pages.dev/</loc>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://voltedge.vercel.app/catalog</loc>
+    <loc>https://voltedge-dy4.pages.dev/catalog</loc>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://voltedge.vercel.app/guides</loc>
+    <loc>https://voltedge-dy4.pages.dev/guides</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://voltedge.vercel.app/guides/best-gan-chargers-2026</loc>
+    <loc>https://voltedge-dy4.pages.dev/guides/best-gan-chargers-2026</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://voltedge.vercel.app/guides/ultimate-magsafe-desk-setup</loc>
+    <loc>https://voltedge-dy4.pages.dev/guides/ultimate-magsafe-desk-setup</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://voltedge.vercel.app/guides/monitor-light-bar-guide</loc>
+    <loc>https://voltedge-dy4.pages.dev/guides/monitor-light-bar-guide</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

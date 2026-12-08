@@ -27,6 +27,15 @@ export async function generateMetadata({ params }: GuidePageProps): Promise<Meta
   return {
     title: guide.frontmatter.title,
     description: guide.frontmatter.excerpt,
+    alternates: { canonical: `/guides/${guide.slug}` },
+    openGraph: {
+      type: 'article',
+      locale: 'en_US',
+      siteName: 'VoltEdge',
+      url: `/guides/${guide.slug}`,
+      title: guide.frontmatter.title,
+      description: guide.frontmatter.excerpt,
+    },
   };
 }
 

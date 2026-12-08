@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(
     (() => {
       const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-      if (!raw) return 'https://voltedge.vercel.app';
+      if (!raw) return 'https://voltedge-dy4.pages.dev';
       return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
     })()
   ),
