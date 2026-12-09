@@ -74,6 +74,12 @@ The site is English-only, but locale config, direction, locale-aware currency
 formatting and `hreflang` alternates are in place. See
 [`docs/i18n-readiness.md`](docs/i18n-readiness.md) before adding a language.
 
+## Measurement & SEO
+
+Cloudflare Web Analytics (cookie-less), Schema.org JSON-LD and per-product Awin
+`clickref` attribution are documented in
+[`docs/measurement-and-seo.md`](docs/measurement-and-seo.md).
+
 ## Environment variables
 
 See `.env.example`. Never commit `.env.local`; it is git-ignored.

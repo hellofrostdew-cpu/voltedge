@@ -18,6 +18,12 @@ import {
 import { getCategoryById } from '@/lib/data/categories';
 import { languageAlternates } from '@/lib/i18n/config';
 import { resolveOfferTrackingUrl } from '@/lib/affiliate';
+import { JsonLd } from '@/components/seo/JsonLd';
+import {
+  buildBreadcrumbSchema,
+  buildProductSchema,
+  type BreadcrumbItem,
+} from '@/lib/structured-data';
 import { formatPrice, calculateDiscountPercentage } from '@/lib/utils';
 import { AffiliateLink } from '@/components/ui/AffiliateLink';
 import { SafeImage } from '@/components/ui/SafeImage';
@@ -77,14 +83,24 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
   const category = await getCategoryById(product.category);
   const bestOffer = getLowestPriceOffer(product);
-  const primaryTrackingUrl = resolveOfferTrackingUrl(bestOffer, product.slug);
+  const primaryTrackingUrl = resolveOfferTrackingUrl(bestOffer, product.slug, 'product-main');
   const video = parseVideoUrl(product.videoUrl);
   const relatedProducts = (await getProductsByCategory(product.category))
     .filter((p) => p.id !== product.id)
     .slice(0, 4);
 
+  const breadcrumbItems: BreadcrumbItem[] = [
+    { name: 'Home', path: '/' },
+    { name: 'Catalog', path: '/catalog' },
+    ...(category
+      ? [{ name: category.shortName, path: `/catalog?category=${category.id}` }]
+      : []),
+    { name: product.name },
+  ];
+
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-16">
+      <JsonLd data={[buildProductSchema(product), buildBreadcrumbSchema(breadcrumbItems)]} />
       {/* Breadcrumb Navigation */}
       <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-slate-400">
         <Link href="/" className="hover:text-sky-400">Home</Link>
@@ -224,7 +240,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             </h2>
             <div className="space-y-2.5">
               {product.offers.map((offer) => {
-                const offerUrl = resolveOfferTrackingUrl(offer, product.slug);
+                const offerUrl = resolveOfferTrackingUrl(offer, product.slug, 'product-offer');
                 return (
                   <div
                     key={offer.storeName}

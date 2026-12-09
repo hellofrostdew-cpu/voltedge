@@ -5,6 +5,8 @@ import { getCategoriesSafe } from '@/lib/data/categories';
 import { languageAlternates } from '@/lib/i18n/config';
 import { GuideCard } from '@/components/guides/GuideCard';
 import { Badge } from '@/components/ui/Badge';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { buildBreadcrumbSchema } from '@/lib/structured-data';
 
 export const runtime = 'edge';
 
@@ -21,6 +23,12 @@ export default async function GuidesHubPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 space-y-10">
+      <JsonLd
+        data={buildBreadcrumbSchema([
+          { name: 'Home', path: '/' },
+          { name: 'Buying Guides' },
+        ])}
+      />
       <div className="max-w-2xl space-y-3">
         <Badge variant="violet">📘 Engineering & Setup Blueprints</Badge>
         <h1 className="text-3xl sm:text-4xl font-extrabold text-white">

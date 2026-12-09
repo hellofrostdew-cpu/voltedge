@@ -6,6 +6,12 @@ import { Calendar, Clock, User, ChevronRight, Eye } from 'lucide-react';
 import { getGuideBySlug } from '@/lib/guides';
 import { getProductBySlug } from '@/lib/data/products';
 import { languageAlternates } from '@/lib/i18n/config';
+import { JsonLd } from '@/components/seo/JsonLd';
+import {
+  buildArticleSchema,
+  buildBreadcrumbSchema,
+  type BreadcrumbItem,
+} from '@/lib/structured-data';
 import { Product } from '@/types/product';
 import { TableOfContents } from '@/components/guides/TableOfContents';
 import { MarkdownBody } from '@/components/guides/MarkdownBody';
@@ -64,8 +70,15 @@ export default async function GuideDetailPage({ params }: GuidePageProps) {
     )
   ).filter((p): p is Product => p !== undefined);
 
+  const breadcrumbItems: BreadcrumbItem[] = [
+    { name: 'Home', path: '/' },
+    { name: 'Buying Guides', path: '/guides' },
+    { name: frontmatter.title },
+  ];
+
   return (
     <article className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-12">
+      <JsonLd data={[buildArticleSchema(guide), buildBreadcrumbSchema(breadcrumbItems)]} />
       <GuideViewTracker slug={slug} />
       {/* Breadcrumb */}
       <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-slate-400">
@@ -152,7 +165,7 @@ export default async function GuideDetailPage({ params }: GuidePageProps) {
           </div>
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {featuredProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
+              <ProductCard key={product.id} product={product} placement="guide" />
             ))}
           </div>
         </section>

@@ -4,6 +4,8 @@ import { getAllProducts } from '@/lib/data/products';
 import { languageAlternates } from '@/lib/i18n/config';
 import { CatalogClient } from '@/components/catalog/CatalogClient';
 import { Badge } from '@/components/ui/Badge';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { buildBreadcrumbSchema } from '@/lib/structured-data';
 
 export const runtime = 'edge';
 
@@ -19,6 +21,12 @@ export default async function CatalogPage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <JsonLd
+        data={buildBreadcrumbSchema([
+          { name: 'Home', path: '/' },
+          { name: 'Catalog' },
+        ])}
+      />
       <div className="mb-8 space-y-2">
         <Badge variant="electric">⚡ Interactive Hardware Database</Badge>
         <h1 className="text-3xl sm:text-4xl font-extrabold text-white">

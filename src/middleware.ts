@@ -17,7 +17,7 @@ const SECURITY_HEADERS: Record<string, string> = {
   'Strict-Transport-Security': 'max-age=63072000; includeSubDomains; preload',
   'Content-Security-Policy': "frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
   'Content-Security-Policy-Report-Only':
-    "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; " +
+    "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com; " +
     "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; " +
     "font-src 'self' data:; connect-src 'self' https:; media-src 'self' https:; " +
     "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",

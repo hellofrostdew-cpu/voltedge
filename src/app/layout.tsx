@@ -9,6 +9,9 @@ import { getSiteConfigSafe } from '@/lib/data/site-config';
 import { getAllProducts } from '@/lib/data/products';
 import { getSiteUrl } from '@/lib/site-url';
 import { DEFAULT_LOCALE, LOCALE_DIRECTION } from '@/lib/i18n/config';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { CloudflareAnalytics } from '@/components/analytics/CloudflareAnalytics';
+import { buildOrganizationSchema, buildWebsiteSchema } from '@/lib/structured-data';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -60,6 +63,8 @@ export default async function RootLayout({
   return (
     <html lang={DEFAULT_LOCALE} dir={LOCALE_DIRECTION[DEFAULT_LOCALE]} className="dark">
       <body className={`${inter.className} min-h-screen flex flex-col bg-[#0B0F17] text-slate-50 antialiased`}>
+        <JsonLd data={[buildOrganizationSchema(), buildWebsiteSchema()]} />
+        <CloudflareAnalytics />
         <SiteConfigProvider categories={config.categories}>
           <AnnouncementBar config={config.announcement} products={products} />
           <Header />

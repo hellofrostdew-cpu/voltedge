@@ -14,12 +14,14 @@ import { Badge } from '@/components/ui/Badge';
 
 interface ProductCardProps {
   product: Product;
+  /** Attribution surface for the Awin clickref: card, guide, etc. */
+  placement?: string;
 }
 
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({ product, placement = 'card' }: ProductCardProps) {
   const bestOffer = getLowestPriceOffer(product);
   const discount = calculateDiscountPercentage(bestOffer.price, bestOffer.originalPrice);
-  const trackingUrl = resolveOfferTrackingUrl(bestOffer, product.slug);
+  const trackingUrl = resolveOfferTrackingUrl(bestOffer, product.slug, placement);
   const highlightedSpecs = product.specs.filter((s) => s.highlight).slice(0, 3);
 
   return (
