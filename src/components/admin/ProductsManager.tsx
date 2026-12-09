@@ -274,8 +274,8 @@ export function ProductsManager({
           <>
             Are you sure you want to delete <strong className="text-white">{deleting?.name}</strong>?
             <br />
-            This removes it from the catalogue and any guide that links to it. A timestamped backup is kept in{' '}
-            <code className="text-slate-400">data/backups/</code>.
+            This permanently removes it from the catalogue and from any guide page that references it.{' '}
+            <strong className="text-white">This action cannot be undone — no backup is kept.</strong>
           </>
         }
         confirmLabel="Delete product"

@@ -142,8 +142,9 @@ export function AdminShell({
           {!writable && (
             <div className="mt-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-[11px] leading-relaxed text-amber-200">
               <ShieldAlert className="mb-1 h-3.5 w-3.5" />
-              The <code>data/</code> directory is not writable. Saves will fail — this store needs a
-              persistent disk, not serverless hosting.
+              The database is not writable right now. Admin saves will fail until{' '}
+              <code>SUPABASE_URL</code> and <code>SUPABASE_SERVICE_ROLE_KEY</code> are valid and the
+              key has write access.
             </div>
           )}
         </aside>

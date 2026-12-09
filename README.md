@@ -17,7 +17,7 @@ local admin CMS.
 - Next.js 15 (App Router), React 19, TypeScript
 - Tailwind CSS
 - Zod for validation
-- JSON file store (`data/*.json`, atomic writes with timestamped backups)
+- Supabase Postgres (server-side via the PostgREST API, no DB SDK shipped to the browser)
 
 ## Getting started
 
@@ -43,8 +43,9 @@ Open http://localhost:3000. Admin login is at `/admin/login` and is guarded by
 ## Data storage
 
 Content lives in Supabase Postgres. Run `supabase/schema.sql` once in the
-Supabase SQL Editor to create the tables and seed them from `data/products.json`,
-`data/site-config.json`, `content/guides/*.md` and `data/guide-views.json`.
+Supabase SQL Editor to create the tables and apply the inline seed data (that
+seed was generated from `data/products.json`, `data/site-config.json`,
+`content/guides/*.md` and `data/guide-views.json`).
 Then set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`.
 
 `src/lib/store/db.ts` talks to Supabase's PostgREST API directly (no SDK) and

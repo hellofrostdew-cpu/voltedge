@@ -29,8 +29,15 @@
 |-------------|----------------|
 | `NEXT_PUBLIC_SITE_URL` | `https://your-domain.pages.dev` (استبدل بعد النشر) |
 | `NODE_VERSION` | `22` |
-| `NEXT_PUBLIC_SUPABASE_URL` | `https://your-supabase-project.supabase.co` (إذا موجود) |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `your-anon-key` (إذا موجود) |
+| `SUPABASE_URL` | `https://<project-ref>.supabase.co` |
+| `SUPABASE_SERVICE_ROLE_KEY` | مفتاح `service_role` السري — **لا يبدأ بـ `NEXT_PUBLIC_` أبداً** |
+| `ADMIN_PASSWORD` | كلمة مرور طويلة وعشوائية (8 أحرف على الأقل) |
+| `ADMIN_SESSION_SECRET` | قيمة عشوائية بطول 16 حرفاً على الأقل |
+
+> **ملاحظة:** التطبيق يقرأ `SUPABASE_URL` و`SUPABASE_SERVICE_ROLE_KEY` فقط.
+> لا تستخدم `NEXT_PUBLIC_SUPABASE_URL` أو `NEXT_PUBLIC_SUPABASE_ANON_KEY` — فهي غير مستخدمة،
+> ووضع مفتاح `service_role` في متغير يبدأ بـ `NEXT_PUBLIC_` يعني تسريبه إلى المتصفح.
+> بدون هذين المتغيرين سيعمل الموقع على بيانات fallback ولن يعمل أي حفظ من لوحة الأدمن.
 
 ### 4. حفظ وإعادة النشر
 - اضغط **Save** بعد كل تغيير

@@ -288,7 +288,7 @@ export function GuidesManager({
     <div className="space-y-6">
       <PageHeader
         title="Guides"
-        description="Markdown articles. Each save writes a file in content/guides."
+        description="Markdown articles stored in Supabase. Changes are live immediately."
         actions={
           <Button variant="primary" onClick={() => setEditing('new')}>
             <Plus className="h-3.5 w-3.5" /> New guide
@@ -394,7 +394,8 @@ export function GuidesManager({
             Are you sure you want to delete{' '}
             <strong className="text-white">{deleting?.frontmatter.title}</strong>?
             <br />
-            The markdown file will be removed from <code className="text-slate-400">content/guides/</code>.
+            This permanently deletes the guide from the database.{' '}
+            <strong className="text-white">This action cannot be undone — no backup is kept.</strong>
           </>
         }
         confirmLabel="Delete guide"
