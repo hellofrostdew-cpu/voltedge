@@ -36,27 +36,35 @@ export const runtime = 'edge';
 
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const product = await getProductBySlug(slug);
-  if (!product) {
-    return { title: 'Product Not Found' };
-  }
 
-  const bestOffer = getLowestPriceOffer(product);
-  const path = `/catalog/${product.slug}`;
-  const title = `${product.name} — Specs & Best Deal (${formatPrice(bestOffer.price)})`;
-  return {
-    title,
-    description: product.shortDescription,
-    alternates: { canonical: path },
-    openGraph: {
-      type: 'website',
-      locale: 'en_US',
-      siteName: 'VoltEdge',
-      url: path,
+  try {
+    const product = await getProductBySlug(slug);
+    if (!product) {
+      return { title: 'Product Not Found' };
+    }
+
+    const bestOffer = getLowestPriceOffer(product);
+    const path = `/catalog/${product.slug}`;
+    const title = `${product.name} — Specs & Best Deal (${formatPrice(bestOffer.price)})`;
+    return {
       title,
       description: product.shortDescription,
-    },
-  };
+      alternates: { canonical: path },
+      openGraph: {
+        type: 'website',
+        locale: 'en_US',
+        siteName: 'VoltEdge',
+        url: path,
+        title,
+        description: product.shortDescription,
+      },
+    };
+  } catch (error) {
+    // A data-store failure must reach the page (and error.tsx), not crash the
+    // metadata phase with an unhelpful error.
+    console.error('[metadata] product metadata failed.', error);
+    return { title: 'Product' };
+  }
 }
 
 export default async function ProductDetailPage({ params }: ProductPageProps) {

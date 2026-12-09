@@ -43,12 +43,26 @@ interface ProductRow {
 
 let warnedUnconfigured = false;
 
-/** Local dev without Supabase still renders the compiled-in catalogue. */
+/**
+ * Local dev without Supabase still renders the compiled-in catalogue so the UI
+ * is workable offline. In production we never serve those fabricated prices,
+ * ratings or offers: an unconfigured store is an empty catalogue.
+ */
 function defaultProducts(): Product[] {
+  if (process.env.NODE_ENV === 'production') {
+    if (!warnedUnconfigured) {
+      warnedUnconfigured = true;
+      console.error(
+        '[store] Supabase is not configured; refusing to serve the compiled-in catalogue in production.'
+      );
+    }
+    return [];
+  }
+
   if (!warnedUnconfigured) {
     warnedUnconfigured = true;
     console.warn(
-      '[store] Supabase is not configured; serving the compiled-in default products.'
+      '[store] Supabase is not configured; serving the compiled-in default products (development only).'
     );
   }
   return DEFAULT_PRODUCTS.map((product) => ({ ...product }));

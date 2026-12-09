@@ -5,7 +5,6 @@ import { AnnouncementBar } from '@/components/layout/AnnouncementBar';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { SiteConfigProvider } from '@/components/providers/SiteConfigProvider';
-import { DEFAULT_PRODUCTS } from '@/lib/store/defaults';
 import { DEFAULT_SITE_CONFIG } from '@/lib/store/default-site-config';
 import NotFound from './not-found';
 
@@ -44,10 +43,7 @@ export default function GlobalNotFound() {
         className={`${inter.className} min-h-screen flex flex-col bg-[#0B0F17] text-slate-50 antialiased`}
       >
         <SiteConfigProvider categories={DEFAULT_SITE_CONFIG.categories}>
-          <AnnouncementBar
-            config={DEFAULT_SITE_CONFIG.announcement}
-            products={DEFAULT_PRODUCTS}
-          />
+          <AnnouncementBar config={DEFAULT_SITE_CONFIG.announcement} />
           <Header />
           <main className="flex-1">
             <NotFound />

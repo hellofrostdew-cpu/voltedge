@@ -21,22 +21,28 @@ export const runtime = 'edge';
 
 export async function generateMetadata({ params }: GuidePageProps): Promise<Metadata> {
   const { slug } = await params;
-  const guide = await getGuideBySlug(slug);
-  if (!guide) return { title: 'Guide Not Found' };
 
-  return {
-    title: guide.frontmatter.title,
-    description: guide.frontmatter.excerpt,
-    alternates: { canonical: `/guides/${guide.slug}` },
-    openGraph: {
-      type: 'article',
-      locale: 'en_US',
-      siteName: 'VoltEdge',
-      url: `/guides/${guide.slug}`,
+  try {
+    const guide = await getGuideBySlug(slug);
+    if (!guide) return { title: 'Guide Not Found' };
+
+    return {
       title: guide.frontmatter.title,
       description: guide.frontmatter.excerpt,
-    },
-  };
+      alternates: { canonical: `/guides/${guide.slug}` },
+      openGraph: {
+        type: 'article',
+        locale: 'en_US',
+        siteName: 'VoltEdge',
+        url: `/guides/${guide.slug}`,
+        title: guide.frontmatter.title,
+        description: guide.frontmatter.excerpt,
+      },
+    };
+  } catch (error) {
+    console.error('[metadata] guide metadata failed.', error);
+    return { title: 'Buying Guide' };
+  }
 }
 
 export default async function GuideDetailPage({ params }: GuidePageProps) {

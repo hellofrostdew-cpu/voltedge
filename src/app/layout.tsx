@@ -5,7 +5,7 @@ import { AnnouncementBar } from '@/components/layout/AnnouncementBar';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { SiteConfigProvider } from '@/components/providers/SiteConfigProvider';
-import { getSiteConfig } from '@/lib/store/site-config';
+import { getSiteConfigSafe } from '@/lib/data/site-config';
 import { getAllProducts } from '@/lib/data/products';
 
 const inter = Inter({
@@ -59,7 +59,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [config, products] = await Promise.all([getSiteConfig(), getAllProducts()]);
+  const [config, products] = await Promise.all([getSiteConfigSafe(), getAllProducts()]);
 
   return (
     <html lang="en" className="dark">

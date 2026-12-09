@@ -112,6 +112,16 @@ export async function getAllGuides(): Promise<Guide[]> {
   return rows.map((row) => rowToGuide(row, views[row.slug] ?? 0));
 }
 
+/** Public list read that degrades to [] on failure instead of failing the page. */
+export async function getAllGuidesSafe(): Promise<Guide[]> {
+  try {
+    return await getAllGuides();
+  } catch (error) {
+    console.error('[public-data] getAllGuides failed; degrading to an empty list.', error);
+    return [];
+  }
+}
+
 export async function getGuideBySlug(slug: string): Promise<Guide | undefined> {
   const safe = safeSlug(slug);
   if (!safe || !isSupabaseConfigured()) return undefined;

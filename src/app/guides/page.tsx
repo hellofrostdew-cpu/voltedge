@@ -1,7 +1,7 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import { getAllGuides } from '@/lib/guides';
-import { getCategories } from '@/lib/data/categories';
+import { getAllGuidesSafe } from '@/lib/guides';
+import { getCategoriesSafe } from '@/lib/data/categories';
 import { GuideCard } from '@/components/guides/GuideCard';
 import { Badge } from '@/components/ui/Badge';
 
@@ -14,8 +14,8 @@ export const metadata: Metadata = {
 };
 
 export default async function GuidesHubPage() {
-  const guides = await getAllGuides();
-  const categories = await getCategories();
+  const guides = await getAllGuidesSafe();
+  const categories = await getCategoriesSafe();
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 space-y-10">

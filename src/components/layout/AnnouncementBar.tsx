@@ -16,27 +16,25 @@ interface AnnouncementBarProps {
 export function AnnouncementBar({ config, products = [] }: AnnouncementBarProps) {
   if (config?.visible === false) return null;
 
-  const deals = products.length > 0
-    ? products.map((product) => {
-        const bestOffer = getLowestPriceOffer(product);
-        const discount = bestOffer.originalPrice
-          ? calculateDiscountPercentage(bestOffer.price, bestOffer.originalPrice) ?? 0
-          : 0;
-        return {
-          id: product.id,
-          slug: product.slug,
-          brand: product.brand,
-          name: product.name,
-          dealTag: bestOffer.dealTag,
-          discount,
-          promoCode: product.promoCode,
-        };
-      })
-    : [
-        { id: 'demo-1', slug: 'ugreen-nexode-pro-160w-gan-charger',         brand: 'UGREEN',  name: 'Nexode Pro 160W 4-Port GaN',          dealTag: '⚡ Flash Deal',   discount: 31, promoCode: 'UGREEN20' },
-        { id: 'demo-2', slug: 'anker-maggo-3-in-1-qi2-foldable-station',    brand: 'Anker',   name: 'MagGo 3-in-1 Qi2 15W Station',       dealTag: 'Ends in 24h',    discount: 27, promoCode: 'ANKER10'  },
-        { id: 'demo-3', slug: 'halo-pro-asymmetric-curved-monitor-light-bar', brand: 'Baseus', name: 'HaloBar Pro Asymmetric RGB Light Bar', dealTag: 'Limited Stock', discount: 31, promoCode: undefined  },
-      ];
+  const deals = products.map((product) => {
+    const bestOffer = getLowestPriceOffer(product);
+    const discount = bestOffer.originalPrice
+      ? calculateDiscountPercentage(bestOffer.price, bestOffer.originalPrice) ?? 0
+      : 0;
+    return {
+      id: product.id,
+      slug: product.slug,
+      brand: product.brand,
+      name: product.name,
+      dealTag: bestOffer.dealTag,
+      discount,
+      promoCode: product.promoCode,
+    };
+  });
+
+  // No real products means no ticker: never invent demo deals, discounts or
+  // promo codes just to fill the bar.
+  if (deals.length === 0) return null;
 
   return (
     <aside

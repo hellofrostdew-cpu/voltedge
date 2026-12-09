@@ -13,8 +13,8 @@ import {
   Compass,
 } from 'lucide-react';
 import { getAllProducts, getFeaturedProducts } from '@/lib/data/products';
-import { getSiteConfig } from '@/lib/store/site-config';
-import { getAllGuides } from '@/lib/guides';
+import { getSiteConfigSafe } from '@/lib/data/site-config';
+import { getAllGuidesSafe } from '@/lib/guides';
 import { ProductCard } from '@/components/catalog/ProductCard';
 import { GuideCard } from '@/components/guides/GuideCard';
 import { Badge } from '@/components/ui/Badge';
@@ -38,10 +38,10 @@ const CATEGORY_ICONS: Record<string, typeof Zap> = {
 export const runtime = 'edge';
 
 export default async function HomePage() {
-  const { hero, categories } = await getSiteConfig();
+  const { hero, categories } = await getSiteConfigSafe();
   const featuredProducts = await getFeaturedProducts();
   const allProducts = await getAllProducts();
-  const guides = await getAllGuides();
+  const guides = await getAllGuidesSafe();
 
   const heroMediaType = hero.mediaType ?? 'gradient';
   const heroMediaUrl = hero.mediaUrl?.trim();
