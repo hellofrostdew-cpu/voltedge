@@ -3,8 +3,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Calendar, Clock, User, ChevronRight, Eye } from 'lucide-react';
-import { getAllGuides, getGuideBySlug } from '@/lib/guides';
+import { getGuideBySlug } from '@/lib/guides';
 import { getProductBySlug } from '@/lib/data/products';
+import { languageAlternates } from '@/lib/i18n/config';
 import { Product } from '@/types/product';
 import { TableOfContents } from '@/components/guides/TableOfContents';
 import { MarkdownBody } from '@/components/guides/MarkdownBody';
@@ -29,7 +30,10 @@ export async function generateMetadata({ params }: GuidePageProps): Promise<Meta
     return {
       title: guide.frontmatter.title,
       description: guide.frontmatter.excerpt,
-      alternates: { canonical: `/guides/${guide.slug}` },
+      alternates: {
+        canonical: `/guides/${guide.slug}`,
+        languages: languageAlternates(`/guides/${guide.slug}`),
+      },
       openGraph: {
         type: 'article',
         locale: 'en_US',

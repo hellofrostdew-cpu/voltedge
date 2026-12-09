@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { TABLES, isSupabaseConfigured, selectRows, upsertRows } from './db';
 
 /**
@@ -15,7 +16,7 @@ interface ViewRow {
   views: number | string | null;
 }
 
-export async function getGuideViews(): Promise<ViewsMap> {
+export const getGuideViews = cache(async function getGuideViews(): Promise<ViewsMap> {
   if (!isSupabaseConfigured()) return {};
 
   const rows = await selectRows<ViewRow>(TABLES.guideViews, {
@@ -27,7 +28,7 @@ export async function getGuideViews(): Promise<ViewsMap> {
     map[row.guide_slug] = Number(row.views ?? 0);
   }
   return map;
-}
+});
 
 export async function getViewsFor(slug: string): Promise<number> {
   const rows = await selectRows<ViewRow>(TABLES.guideViews, {

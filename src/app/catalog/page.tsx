@@ -1,6 +1,7 @@
 import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { getAllProducts } from '@/lib/data/products';
+import { languageAlternates } from '@/lib/i18n/config';
 import { CatalogClient } from '@/components/catalog/CatalogClient';
 import { Badge } from '@/components/ui/Badge';
 
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
   title: 'Interactive Smart Tech Catalog — GaN Chargers, MagSafe & Desk Gear',
   description:
     'Filter and compare 160W GaN III chargers, Qi2 15W MagSafe stations, Ra98 monitor light bars, and 40Gbps Thunderbolt 4 hubs by technical specifications.',
+  alternates: { canonical: '/catalog', languages: languageAlternates('/catalog') },
 };
 
 export default async function CatalogPage() {

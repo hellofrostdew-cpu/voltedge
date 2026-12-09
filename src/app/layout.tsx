@@ -7,6 +7,8 @@ import { Footer } from '@/components/layout/Footer';
 import { SiteConfigProvider } from '@/components/providers/SiteConfigProvider';
 import { getSiteConfigSafe } from '@/lib/data/site-config';
 import { getAllProducts } from '@/lib/data/products';
+import { getSiteUrl } from '@/lib/site-url';
+import { DEFAULT_LOCALE, LOCALE_DIRECTION } from '@/lib/i18n/config';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -23,13 +25,7 @@ export const runtime = 'edge';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    (() => {
-      const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-      if (!raw) return 'https://voltedge-dy4.pages.dev';
-      return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
-    })()
-  ),
+  metadataBase: new URL(getSiteUrl()),
   title: {
     default: 'VoltEdge | Next-Gen Smart Tech, GaN Chargers & Desk Essentials',
     template: '%s | VoltEdge Hardware Lab',
@@ -62,7 +58,7 @@ export default async function RootLayout({
   const [config, products] = await Promise.all([getSiteConfigSafe(), getAllProducts()]);
 
   return (
-    <html lang="en" className="dark">
+    <html lang={DEFAULT_LOCALE} dir={LOCALE_DIRECTION[DEFAULT_LOCALE]} className="dark">
       <body className={`${inter.className} min-h-screen flex flex-col bg-[#0B0F17] text-slate-50 antialiased`}>
         <SiteConfigProvider categories={config.categories}>
           <AnnouncementBar config={config.announcement} products={products} />

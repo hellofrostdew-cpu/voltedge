@@ -1,5 +1,5 @@
+import { cache } from 'react';
 import { Product, ProductCategory } from '@/types/product';
-import { DEFAULT_PRODUCTS } from './defaults';
 import {
   TABLES,
   deleteRows,
@@ -47,8 +47,11 @@ let warnedUnconfigured = false;
  * Local dev without Supabase still renders the compiled-in catalogue so the UI
  * is workable offline. In production we never serve those fabricated prices,
  * ratings or offers: an unconfigured store is an empty catalogue.
+ *
+ * The default catalogue is imported dynamically so it never ships inside the
+ * production server bundle.
  */
-function defaultProducts(): Product[] {
+async function defaultProducts(): Promise<Product[]> {
   if (process.env.NODE_ENV === 'production') {
     if (!warnedUnconfigured) {
       warnedUnconfigured = true;
@@ -65,6 +68,7 @@ function defaultProducts(): Product[] {
       '[store] Supabase is not configured; serving the compiled-in default products (development only).'
     );
   }
+  const { DEFAULT_PRODUCTS } = await import('./defaults');
   return DEFAULT_PRODUCTS.map((product) => ({ ...product }));
 }
 
@@ -124,7 +128,7 @@ function productToRow(product: Product): Row {
 }
 
 /** Reads every product. Rows that no longer validate are skipped, not fatal. */
-export async function readProducts(): Promise<Product[]> {
+export const readProducts = cache(async function readProducts(): Promise<Product[]> {
   if (!isSupabaseConfigured()) return defaultProducts();
 
   const rows = await selectRows<ProductRow>(TABLES.products, {
@@ -143,7 +147,7 @@ export async function readProducts(): Promise<Product[]> {
     products.push(parsed.data as Product);
   }
   return products;
-}
+});
 
 async function persist(product: Product): Promise<void> {
   const parsed = productSchema.parse(product);

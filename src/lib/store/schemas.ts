@@ -15,9 +15,20 @@ export const imageUrlSchema = z
   .trim()
   .min(1)
   .max(2000)
-  .refine((v) => v.startsWith('https://') || v.startsWith('/'), {
-    message: 'Image must be an https:// URL or a path starting with /',
+  .refine((v) => v.startsWith('https://') || (v.startsWith('/') && !v.startsWith('//')), {
+    message: 'Image must be an https:// URL or a single-slash path',
   });
+
+/** Same-origin path or https URL — never `javascript:` or protocol-relative `//`. */
+export const safeHrefSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(300)
+  .refine(
+    (v) => (v.startsWith('/') ? !v.startsWith('//') : /^https?:\/\//i.test(v)),
+    { message: 'Link must be a path starting with / or an http(s) URL' }
+  );
 
 export const promoCodeSchema = z
   .string()
@@ -111,8 +122,6 @@ export const productSchema = z.object({
   updatedAt: z.string().optional(),
 });
 
-export const productsFileSchema = z.array(productSchema).max(1000);
-
 export const categoryInfoSchema = z.object({
   id: z.enum(PRODUCT_CATEGORY_IDS as [string, ...string[]]),
   name: z.string().trim().min(2).max(120),
@@ -135,7 +144,7 @@ export const siteConfigSchema = z.object({
     secondaryText: z.string().trim().max(300),
     complianceText: z.string().trim().max(200),
     linkLabel: z.string().trim().min(2).max(60),
-    linkHref: z.string().trim().min(1).max(300),
+    linkHref: safeHrefSchema,
   }),
   hero: z.object({
     badge: z.string().trim().min(2).max(160),
@@ -144,11 +153,11 @@ export const siteConfigSchema = z.object({
     subheadline: z.string().trim().min(10).max(800),
     primaryCta: z.object({
       label: z.string().trim().min(1).max(60),
-      href: z.string().trim().min(1).max(300),
+      href: safeHrefSchema,
     }),
     secondaryCta: z.object({
       label: z.string().trim().min(1).max(60),
-      href: z.string().trim().min(1).max(300),
+      href: safeHrefSchema,
     }),
     stats: z.array(heroStatSchema).min(1).max(4),
     mediaType: z.enum(['gradient', 'image', 'video']).default('video'),

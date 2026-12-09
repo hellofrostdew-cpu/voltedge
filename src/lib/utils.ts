@@ -1,5 +1,7 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
+import { DEFAULT_LOCALE, type Locale } from './i18n/config';
+import { formatCurrency } from './i18n/format';
 
 export function cn(...inputs: ClassValue[]): string {
   return twMerge(clsx(inputs));
@@ -30,14 +32,9 @@ export function formatDecimalForInput(value: unknown): string {
   return parsed === null ? '' : String(parsed);
 }
 
-export function formatPrice(amount: number): string {
+export function formatPrice(amount: number, locale: Locale = DEFAULT_LOCALE): string {
   const parsed = parseDecimal(amount) ?? 0;
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(parsed);
+  return formatCurrency(parsed, locale);
 }
 
 export function slugify(text: string): string {

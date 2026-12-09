@@ -1,4 +1,5 @@
-import { Guide, GuideFrontmatter, GuideHeading } from '@/types/guide';
+import { cache } from 'react';
+import { Guide, GuideHeading } from '@/types/guide';
 import { ProductCategory } from '@/types/product';
 import { slugify } from './utils';
 import { formatZodError, guideInputSchema, type GuideInput } from './store/schemas';
@@ -99,7 +100,7 @@ function guideToRow(input: GuideInput): Row {
   };
 }
 
-export async function getAllGuides(): Promise<Guide[]> {
+export const getAllGuides = cache(async function getAllGuides(): Promise<Guide[]> {
   if (!isSupabaseConfigured()) return [];
 
   const [rows, views] = await Promise.all([
@@ -110,7 +111,7 @@ export async function getAllGuides(): Promise<Guide[]> {
   ]);
 
   return rows.map((row) => rowToGuide(row, views[row.slug] ?? 0));
-}
+});
 
 /** Public list read that degrades to [] on failure instead of failing the page. */
 export async function getAllGuidesSafe(): Promise<Guide[]> {
@@ -122,7 +123,9 @@ export async function getAllGuidesSafe(): Promise<Guide[]> {
   }
 }
 
-export async function getGuideBySlug(slug: string): Promise<Guide | undefined> {
+export const getGuideBySlug = cache(async function getGuideBySlug(
+  slug: string
+): Promise<Guide | undefined> {
   const safe = safeSlug(slug);
   if (!safe || !isSupabaseConfigured()) return undefined;
 
@@ -136,7 +139,7 @@ export async function getGuideBySlug(slug: string): Promise<Guide | undefined> {
 
   const row = rows[0];
   return row ? rowToGuide(row, views) : undefined;
-}
+});
 
 /** Raw, editable shape used by the admin guide editor. */
 export async function getGuideInput(slug: string): Promise<GuideInput | undefined> {

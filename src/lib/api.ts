@@ -12,10 +12,14 @@ export function apiError(error: unknown): NextResponse {
     return NextResponse.json({ error: error.issues[0]?.message ?? 'Invalid input' }, { status: 400 });
   }
 
-  const message = error instanceof Error ? error.message : 'Unexpected server error';
   console.error('[admin-api]', error);
 
-  return NextResponse.json({ error: message }, { status: 500 });
+  // Never echo raw driver/PostgREST messages to the client — they can expose
+  // column names, table names and internal hints.
+  return NextResponse.json(
+    { error: 'Unexpected server error. Check the server logs for details.' },
+    { status: 500 }
+  );
 }
 
 /** Fails fast with a clear message before an admin save is attempted. */

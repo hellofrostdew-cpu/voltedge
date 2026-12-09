@@ -11,12 +11,12 @@ import {
   Zap,
 } from 'lucide-react';
 import {
-  getAllProducts,
   getProductBySlug,
   getProductsByCategory,
   getLowestPriceOffer,
 } from '@/lib/data/products';
 import { getCategoryById } from '@/lib/data/categories';
+import { languageAlternates } from '@/lib/i18n/config';
 import { resolveOfferTrackingUrl } from '@/lib/affiliate';
 import { formatPrice, calculateDiscountPercentage } from '@/lib/utils';
 import { AffiliateLink } from '@/components/ui/AffiliateLink';
@@ -49,7 +49,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     return {
       title,
       description: product.shortDescription,
-      alternates: { canonical: path },
+      alternates: { canonical: path, languages: languageAlternates(path) },
       openGraph: {
         type: 'website',
         locale: 'en_US',

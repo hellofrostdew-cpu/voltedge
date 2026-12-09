@@ -24,6 +24,7 @@ export interface RateLimitResult {
 
 export function checkLoginRateLimit(key: string): RateLimitResult {
   const now = Date.now();
+  if (attempts.size > 1000) pruneRateLimitEntries();
   const entry = attempts.get(key);
 
   if (!entry || entry.resetAt <= now) {
@@ -61,6 +62,7 @@ export function checkRateLimit(
   windowMs = 60_000
 ): RateLimitResult {
   const now = Date.now();
+  if (actions.size > 1000) pruneActionRateLimits();
   const entry = actions.get(key);
 
   if (!entry || entry.resetAt <= now) {

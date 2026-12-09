@@ -37,8 +37,13 @@ Open http://localhost:3000. Admin login is at `/admin/login` and is guarded by
 | `npm run dev` | Start the dev server |
 | `npm run build` | Production build |
 | `npm run start` | Run the production build |
-| `npm run lint` | Lint |
+| `npm run lint` | ESLint |
+| `npm run lint:fix` | ESLint with auto-fixes |
 | `npm run typecheck` | `tsc --noEmit` |
+| `npm run test` | Run the Vitest suite |
+| `npm run test:watch` | Vitest in watch mode |
+| `npm run test:coverage` | Vitest with coverage |
+| `npm run check` | Typecheck + lint + tests |
 
 ## Data storage
 
@@ -52,8 +57,22 @@ Then set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`.
 runs on the Edge runtime. The `data/*.json` files are kept only as the seed
 source; they are no longer read at runtime.
 
-Without Supabase credentials the app still starts and serves the compiled-in
-default catalogue/copy, but every admin save fails with a clear 503.
+In **production**, missing Supabase credentials produce an empty catalogue and
+no fabricated prices or offers; every admin save fails with a clear 503. In
+**development**, an unconfigured store falls back to the compiled-in sample
+catalogue so the UI is workable offline.
+
+## Quality gates
+
+- `npm run check` runs typecheck, ESLint and Vitest locally.
+- `.github/workflows/ci.yml` runs the same four checks (plus `next build`) on
+  every push to `main` and on pull requests.
+
+## Internationalisation
+
+The site is English-only, but locale config, direction, locale-aware currency
+formatting and `hreflang` alternates are in place. See
+[`docs/i18n-readiness.md`](docs/i18n-readiness.md) before adding a language.
 
 ## Environment variables
 

@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://voltedge-dy4.pages.dev/sitemap.xml

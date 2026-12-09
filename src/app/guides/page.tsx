@@ -2,6 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import { getAllGuidesSafe } from '@/lib/guides';
 import { getCategoriesSafe } from '@/lib/data/categories';
+import { languageAlternates } from '@/lib/i18n/config';
 import { GuideCard } from '@/components/guides/GuideCard';
 import { Badge } from '@/components/ui/Badge';
 
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
   title: 'Smart Tech & Desk Setup Buying Guides (2026)',
   description:
     'In-depth hardware buying guides covering 160W GaN III fast chargers, Qi2 15W MagSafe desk setups, and Ra98 asymmetric monitor light bars.',
+  alternates: { canonical: '/guides', languages: languageAlternates('/guides') },
 };
 
 export default async function GuidesHubPage() {

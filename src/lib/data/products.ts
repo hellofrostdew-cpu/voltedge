@@ -2,7 +2,6 @@ import { Product } from '@/types/product';
 import {
   findProductBySlug,
   publicProducts,
-  readProducts,
 } from '@/lib/store/products';
 
 export { getLowestPriceOffer } from '@/lib/pricing';
@@ -20,8 +19,8 @@ export { getLowestPriceOffer } from '@/lib/pricing';
  *    public site still renders instead of returning a 500 for every page.
  *  - Detail reads (`getProductBySlug`) throw on infrastructure failure so the
  *    detail page reaches `error.tsx` instead of pretending the product is 404.
- *  - Admin reads (`readProducts` / all-products) keep throwing: an editor must
- *    never see an empty dashboard when the database is actually unreachable.
+ *  - Admin reads (`readProducts`) keep throwing: an editor must never see an
+ *    empty dashboard when the database is actually unreachable.
  */
 
 function logReadFailure(scope: string, error: unknown): void {
@@ -36,11 +35,6 @@ export async function getAllProducts(): Promise<Product[]> {
     logReadFailure('getAllProducts', error);
     return [];
   }
-}
-
-/** Everything, including hidden rows. Admin/API use only — failures propagate. */
-export async function getAllProductsIncludingHidden(): Promise<Product[]> {
-  return readProducts();
 }
 
 /** Degrades to [] on failure. */

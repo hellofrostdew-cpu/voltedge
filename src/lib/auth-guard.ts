@@ -22,14 +22,19 @@ export async function guardAdminApi(req: NextRequest): Promise<NextResponse | nu
   if (method !== 'GET' && method !== 'HEAD') {
     const origin = req.headers.get('origin');
     const host = req.headers.get('host');
-    if (origin && host) {
-      try {
-        if (new URL(origin).host !== host) {
-          return NextResponse.json({ error: 'Cross-origin request rejected.' }, { status: 403 });
-        }
-      } catch {
-        return NextResponse.json({ error: 'Invalid Origin header.' }, { status: 403 });
+
+    // State-changing admin calls are browser-only. A missing Origin cannot be
+    // verified as same-origin, so reject it instead of allowing it through.
+    if (!origin || !host) {
+      return NextResponse.json({ error: 'Missing Origin header.' }, { status: 403 });
+    }
+
+    try {
+      if (new URL(origin).host !== host) {
+        return NextResponse.json({ error: 'Cross-origin request rejected.' }, { status: 403 });
       }
+    } catch {
+      return NextResponse.json({ error: 'Invalid Origin header.' }, { status: 403 });
     }
   }
 

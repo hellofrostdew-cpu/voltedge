@@ -816,7 +816,7 @@ export function ProductForm({
 
               <div className="mb-2 flex items-center gap-1">
                 <span className="text-[10px] font-semibold text-slate-500">Quick preset:</span>
-                {Object.entries(MERCHANT_PRESETS).map(([key, preset]) => (
+                {Object.entries(MERCHANT_PRESETS).map(([key]) => (
                   <button
                     key={key}
                     type="button"

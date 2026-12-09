@@ -6,6 +6,7 @@ import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
 import { SiteConfigProvider } from '@/components/providers/SiteConfigProvider';
 import { DEFAULT_SITE_CONFIG } from '@/lib/store/default-site-config';
+import { DEFAULT_LOCALE, LOCALE_DIRECTION } from '@/lib/i18n/config';
 import NotFound from './not-found';
 
 /**
@@ -38,7 +39,7 @@ export const metadata: Metadata = {
 
 export default function GlobalNotFound() {
   return (
-    <html lang="en" className="dark">
+    <html lang={DEFAULT_LOCALE} dir={LOCALE_DIRECTION[DEFAULT_LOCALE]} className="dark">
       <body
         className={`${inter.className} min-h-screen flex flex-col bg-[#0B0F17] text-slate-50 antialiased`}
       >

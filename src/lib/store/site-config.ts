@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { CategoryInfo, PRODUCT_CATEGORY_IDS } from '@/types/product';
 import { SiteConfig } from '@/types/site-config';
 import { TABLES, isSupabaseConfigured, selectRows, upsertRows } from './db';
@@ -49,7 +50,7 @@ function defaultConfig(): SiteConfig {
   return normalise(DEFAULT_SITE_CONFIG);
 }
 
-export async function getSiteConfig(): Promise<SiteConfig> {
+export const getSiteConfig = cache(async function getSiteConfig(): Promise<SiteConfig> {
   if (!isSupabaseConfigured()) return defaultConfig();
 
   const rows = await selectRows<SiteConfigRow>(TABLES.siteConfig, {
@@ -77,7 +78,7 @@ export async function getSiteConfig(): Promise<SiteConfig> {
   }
 
   return normalise(parsed.data as SiteConfig);
-}
+});
 
 export async function updateSiteConfig(input: Record<string, unknown>): Promise<SiteConfig> {
   const parsed = siteConfigSchema.safeParse({

@@ -1,6 +1,7 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
+import { DEFAULT_LOCALE, LOCALE_DIRECTION } from '@/lib/i18n/config';
 
 /**
  * Last-resort boundary. Replaces the root layout when the layout itself fails,
@@ -14,8 +15,12 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    console.error('[global-error]', error);
+  }, [error]);
+
   return (
-    <html lang="en">
+    <html lang={DEFAULT_LOCALE} dir={LOCALE_DIRECTION[DEFAULT_LOCALE]}>
       <body
         style={{
           margin: 0,
@@ -73,6 +78,7 @@ export default function GlobalError({
             >
               Try again
             </button>
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- global-error replaces the root layout, so the Next router/Link is unavailable. */}
             <a
               href="/"
               style={{

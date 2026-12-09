@@ -7,6 +7,7 @@ import {
   isProductionWithoutPassword,
 } from '@/lib/auth';
 import { checkLoginRateLimit, resetLoginRateLimit } from '@/lib/rate-limit';
+import { getClientIp } from '@/lib/request-ip';
 
 export const runtime = 'edge';
 
@@ -21,10 +22,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const key =
-    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    req.headers.get('x-real-ip') ||
-    'local';
+  const key = getClientIp(req);
   const limit = checkLoginRateLimit(key);
   if (!limit.allowed) {
     return NextResponse.json(

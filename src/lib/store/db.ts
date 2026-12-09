@@ -202,9 +202,16 @@ export async function deleteRows(
  * Verifies that Supabase is reachable and that the key may write.
  *
  * Uses a reserved row in `guide_views` so a read-only key fails here instead of
- * during an admin save. The probe row is removed again immediately.
+ * during an admin save. The probe row is removed again immediately. A successful
+ * probe is memoised briefly so navigating the admin does not write on every
+ * single render.
  */
+const WRITABLE_TTL_MS = 60_000;
+let writableUntil = 0;
+
 export async function assertWritable(): Promise<void> {
+  if (Date.now() < writableUntil) return;
+
   try {
     await upsertRows(
       TABLES.guideViews,
@@ -212,7 +219,9 @@ export async function assertWritable(): Promise<void> {
       'guide_slug'
     );
     await deleteRows(TABLES.guideViews, { guide_slug: `eq.${WRITE_PROBE_SLUG}` });
+    writableUntil = Date.now() + WRITABLE_TTL_MS;
   } catch (error) {
+    writableUntil = 0;
     const message = error instanceof Error ? error.message : String(error);
     throw new StoreError(`The Supabase store is not writable: ${message}`, 503);
   }

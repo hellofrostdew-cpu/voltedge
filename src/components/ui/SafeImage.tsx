@@ -64,8 +64,8 @@ export function SafeImage({
     );
   }
 
-  // eslint-disable-next-line @next/next/no-img-element
   return (
+    // eslint-disable-next-line @next/next/no-img-element
     <img
       src={resolved}
       alt={alt}

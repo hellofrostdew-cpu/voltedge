@@ -16,7 +16,6 @@ export interface VideoEmbed {
 }
 
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{6,20}$/;
-const VIMEO_ID = /^\d{4,12}$/;
 
 function youtubeIdFromUrl(url: URL): string | null {
   const host = url.hostname.replace(/^www\.|^m\./, '');

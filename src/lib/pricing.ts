@@ -16,16 +16,6 @@ export function getLowestPriceOffer(product: Product): StoreOffer {
   return [...offers].sort((a, b) => a.price - b.price)[0];
 }
 
-export function getHighestPriceOffer(product: Product): StoreOffer {
-  const offers = Array.isArray(product.offers) ? product.offers : [];
-  if (offers.length === 0) return FALLBACK_OFFER;
-  return [...offers].sort((a, b) => b.price - a.price)[0];
-}
-
-export function hasRealOffers(product: Product): boolean {
-  return Array.isArray(product.offers) && product.offers.length > 0;
-}
-
 /**
  * Live savings for the admin offer editor.
  *

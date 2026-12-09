@@ -1,19 +1,32 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
+import { describe, expect, it } from 'vitest';
 import { formatDecimalForInput, parseDecimal, slugify } from './utils';
 
-test('formatDecimalForInput uses period decimals', () => {
-  assert.equal(formatDecimalForInput(1.09), '1.09');
-  assert.equal(formatDecimalForInput(9.55), '9.55');
-  assert.equal(formatDecimalForInput('1,09'), '1.09');
-  assert.equal(formatDecimalForInput('4,8'), '4.8');
+describe('formatDecimalForInput', () => {
+  it('uses period decimals', () => {
+    expect(formatDecimalForInput(1.09)).toBe('1.09');
+    expect(formatDecimalForInput(9.55)).toBe('9.55');
+    expect(formatDecimalForInput('1,09')).toBe('1.09');
+    expect(formatDecimalForInput('4,8')).toBe('4.8');
+  });
 });
 
-test('parseDecimal accepts comma and period forms', () => {
-  assert.equal(parseDecimal('1,09'), 1.09);
-  assert.equal(parseDecimal('9.55'), 9.55);
+describe('parseDecimal', () => {
+  it('accepts comma and period forms', () => {
+    expect(parseDecimal('1,09')).toBe(1.09);
+    expect(parseDecimal('9.55')).toBe(9.55);
+  });
+
+  it('rejects non-numeric input', () => {
+    expect(parseDecimal('abc')).toBeNull();
+    expect(parseDecimal('')).toBeNull();
+    expect(parseDecimal(null)).toBeNull();
+  });
 });
 
-test('slugify treats punctuation as word separators', () => {
-  assert.equal(slugify('240W USB C to Type C Cable,Dual 540° Rotating'), '240w-usb-c-to-type-c-cable-dual-540-rotating');
+describe('slugify', () => {
+  it('treats punctuation as word separators', () => {
+    expect(slugify('240W USB C to Type C Cable,Dual 540° Rotating')).toBe(
+      '240w-usb-c-to-type-c-cable-dual-540-rotating'
+    );
+  });
 });
