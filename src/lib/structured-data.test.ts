@@ -110,3 +110,106 @@ describe('site-level schemas', () => {
     );
   });
 });
+
+
+describe('accurate offer schema consistency', () => {
+  it('matches in-stock + out-of-stock schema to actual offers without dropping OutOfStock', () => {
+    const schema = buildProductSchema(
+      product({
+        offers: [
+          { storeName: 'Out', network: 'direct', price: 10, url: 'https://out.example', inStock: false },
+          { storeName: 'In', network: 'direct', price: 20, url: 'https://in.example', inStock: true },
+        ],
+      })
+    );
+    const offers = schema.offers as Array<Record<string, unknown>>;
+
+    expect(offers).toHaveLength(2);
+    expect(offers).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          availability: 'https://schema.org/OutOfStock',
+          price: 10,
+          priceCurrency: 'USD',
+          seller: { '@type': 'Organization', name: 'Out' },
+        }),
+        expect.objectContaining({
+          availability: 'https://schema.org/InStock',
+          price: 20,
+          priceCurrency: 'USD',
+          seller: { '@type': 'Organization', name: 'In' },
+        }),
+      ])
+    );
+  });
+
+  it('emits OutOfStock schema for all out-of-stock offers rather than inventing InStock', () => {
+    const schema = buildProductSchema(
+      product({
+        offers: [
+          { storeName: 'Out A', network: 'direct', price: 10, url: 'https://a.example', inStock: false },
+          { storeName: 'Out B', network: 'direct', price: 20, url: 'https://b.example', inStock: false },
+        ],
+      })
+    );
+    const offers = schema.offers as Array<Record<string, unknown>>;
+    expect(offers.every((entry) => entry.availability === 'https://schema.org/OutOfStock')).toBe(true);
+    expect(offers.some((entry) => entry.availability === 'https://schema.org/InStock')).toBe(false);
+  });
+
+  it('matches rendered + schema price + availability for cheapest in-stock selection', async () => {
+    const { getLowestInStockOffer } = await import('./pricing');
+    const productValue = product({
+      offers: [
+        { storeName: 'Out', network: 'direct', price: 10, url: 'https://out.example', inStock: false },
+        { storeName: 'In', network: 'direct', price: 20, url: 'https://in.example', inStock: true },
+      ],
+    });
+    const bestOffer = getLowestInStockOffer(productValue);
+    const schema = buildProductSchema(productValue);
+    const schemaOffers = schema.offers as Array<Record<string, unknown>>;
+
+    expect(bestOffer?.price).toBe(20);
+    expect(schemaOffers.some((entry) => entry.price === bestOffer?.price && entry.availability === 'https://schema.org/InStock')).toBe(
+      true
+    );
+    expect(schemaOffers.some((entry) => entry.price === 10 && entry.availability === 'https://schema.org/OutOfStock')).toBe(true);
+  });
+
+  it('does not invent commercial fields or discount fields', () => {
+    const schema = buildProductSchema(product());
+    const offers = schema.offers as Array<Record<string, unknown>>;
+    expect(offers[0]).not.toHaveProperty('priceValidUntil');
+    expect(offers[0]).not.toHaveProperty('originalPrice');
+    expect(offers[0]).not.toHaveProperty('shippingDetails');
+    expect(offers[0]).not.toHaveProperty('hasMerchantReturnPolicy');
+  });
+});
+
+
+describe('malformed offer schema safety', () => {
+  it('does not emit invalid prices or in-stock zero-price offers, but retains OutOfStock listed offers', () => {
+    const schema = buildProductSchema(
+      product({
+        offers: [
+          { storeName: 'Bad NaN in', network: 'direct', price: Number.NaN, url: 'https://a.example', inStock: true },
+          { storeName: 'Bad zero in', network: 'direct', price: 0, url: 'https://b.example', inStock: true },
+          { storeName: 'Bad negative in', network: 'direct', price: -1, url: 'https://c.example', inStock: true },
+          { storeName: 'Bad NaN out', network: 'direct', price: Number.NaN, url: 'https://d.example', inStock: false },
+          { storeName: 'Out zero', network: 'direct', price: 0, url: 'https://e.example', inStock: false },
+          { storeName: 'Out listed', network: 'direct', price: 10, url: 'https://f.example', inStock: false },
+        ],
+      })
+    );
+    const offers = schema.offers as Array<Record<string, unknown>>;
+    expect(offers).toHaveLength(2);
+    expect(offers).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ price: 0, availability: 'https://schema.org/OutOfStock' }),
+        expect.objectContaining({ price: 10, availability: 'https://schema.org/OutOfStock' }),
+      ])
+    );
+    expect(offers.some((entry) => entry.availability === 'https://schema.org/InStock')).toBe(false);
+    expect(JSON.stringify(schema)).not.toContain('null');
+  });
+});

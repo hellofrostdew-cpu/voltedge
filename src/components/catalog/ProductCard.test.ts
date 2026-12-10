@@ -1,0 +1,113 @@
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { ProductCard } from './ProductCard';
+import type { Product, StoreOffer } from '@/types/product';
+
+function offer(overrides: Partial<StoreOffer> = {}): StoreOffer {
+  return {
+    storeName: 'Merchant US',
+    network: 'direct',
+    price: 20,
+    url: 'https://merchant.example/product',
+    inStock: true,
+    ...overrides,
+  };
+}
+
+function product(offers: StoreOffer[]): Product {
+  return {
+    id: 'p1',
+    slug: 'test-product',
+    name: 'Test Product',
+    category: 'desk-setup',
+    shortDescription: 'A test product.',
+    images: ['https://cdn.example.com/test.jpg'],
+    specs: [],
+    offers,
+    rating: 0,
+    reviewCount: 0,
+  };
+}
+
+function renderCard(productValue: Product): string {
+  return renderToStaticMarkup(React.createElement(ProductCard, { product: productValue }));
+}
+
+describe('ProductCard accurate offer rendering', () => {
+  it('renders currently valid in-stock + positive + undiscounted output', () => {
+    const html = renderCard(product([offer({ price: 20 })]));
+    expect(html).toContain('$20.00');
+    expect(html).toContain('Check Deal');
+    expect(html).toContain('Merchant');
+    expect(html).not.toContain('Save ');
+    expect(html).not.toContain('No in-stock offer');
+    expect(html).not.toContain('$0.00');
+  });
+
+  it('renders in-stock discount, originalPrice, and Save% when originalPrice > price', () => {
+    const html = renderCard(product([offer({ price: 20, originalPrice: 25, inStock: true })]));
+    expect(html).toContain('$20.00');
+    expect(html).toContain('$25.00');
+    expect(html).toContain('Save 20%');
+  });
+
+  it('does not render discount or originalPrice on out-of-stock', () => {
+    const html = renderCard(product([offer({ price: 20, originalPrice: 30, inStock: false })]));
+    expect(html).toContain('No in-stock offer');
+    expect(html).toContain('Check availability');
+    expect(html).not.toContain('Save 33%');
+    expect(html).not.toContain('$30.00');
+    expect(html).not.toContain('$20.00');
+    expect(html).not.toContain('$0.00');
+    expect(html).not.toContain('Check Deal');
+  });
+
+  it('does not choose cheaper out-of-stock + expensive in-stock', () => {
+    const html = renderCard(
+      product([
+        offer({ storeName: 'Out', price: 10, originalPrice: 20, inStock: false }),
+        offer({ storeName: 'In', price: 30, inStock: true }),
+      ])
+    );
+    expect(html).toContain('$30.00');
+    expect(html).not.toContain('$10.00');
+    expect(html).not.toContain('Save 50%');
+  });
+
+  it('renders safe no-offer + all-out-of-stock + malformed states without fallback', () => {
+    for (const offers of [
+      [],
+      [offer({ price: 1, inStock: false })],
+      [offer({ price: Number.NaN, inStock: true })],
+      [offer({ price: 0, inStock: true })],
+    ]) {
+      const html = renderCard(product(offers));
+      expect(html).toContain('No in-stock offer');
+      expect(html).toContain('Check availability');
+      expect(html).not.toContain('$0.00');
+      expect(html).not.toContain('Save ');
+      expect(html).not.toContain('https://www.awin1.com/');
+      expect(html).not.toContain('Check Deal');
+    }
+  });
+
+  it('renders discount only when originalPrice is valid + in-stock + originalPrice > price', () => {
+    const invalidOriginals = [undefined, Number.NaN, Number.POSITIVE_INFINITY, 0, 10, 20, 15];
+    for (const originalPrice of invalidOriginals) {
+      const html = renderCard(product([offer({ price: 20, originalPrice })]));
+      expect(html).not.toContain('Save ');
+    }
+  });
+
+  it('does not let contradictory promo fields render when no in-stock offer exists', () => {
+    const noOfferProduct = {
+      ...product([offer({ inStock: false })]),
+      customDiscountBadge: 'Save 50%',
+      promoCode: 'SAVE50',
+    };
+    const html = renderCard(noOfferProduct);
+    expect(html).not.toContain('Save 50%');
+    expect(html).not.toContain('SAVE50');
+  });
+});

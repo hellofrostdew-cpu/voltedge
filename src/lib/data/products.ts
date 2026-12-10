@@ -4,7 +4,7 @@ import {
   publicProducts,
 } from '@/lib/store/products';
 
-export { getLowestPriceOffer } from '@/lib/pricing';
+export { getLowestPriceOffer, getLowestInStockOffer } from '@/lib/pricing';
 
 /**
  * Server-side product facade.

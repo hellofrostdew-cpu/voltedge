@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ShieldCheck, Flame, ArrowUpRight } from 'lucide-react';
 import type { AnnouncementConfig } from '@/types/site-config';
 import type { Product } from '@/types/product';
-import { getLowestPriceOffer } from '@/lib/pricing';
+import { getLowestInStockOffer, hasDisplayableDiscount } from '@/lib/pricing';
 import { calculateDiscountPercentage } from '@/lib/utils';
 
 interface AnnouncementBarProps {
@@ -16,12 +16,15 @@ interface AnnouncementBarProps {
 export function AnnouncementBar({ config, products = [] }: AnnouncementBarProps) {
   if (config?.visible === false) return null;
 
-  const deals = products.map((product) => {
-    const bestOffer = getLowestPriceOffer(product);
-    const discount = bestOffer.originalPrice
+  const deals = products.flatMap((product) => {
+    const bestOffer = getLowestInStockOffer(product);
+    if (!bestOffer) return [];
+
+    const discount = hasDisplayableDiscount(bestOffer)
       ? calculateDiscountPercentage(bestOffer.price, bestOffer.originalPrice) ?? 0
       : 0;
-    return {
+
+    return [{
       id: product.id,
       slug: product.slug,
       brand: product.brand,
@@ -29,7 +32,7 @@ export function AnnouncementBar({ config, products = [] }: AnnouncementBarProps)
       dealTag: bestOffer.dealTag,
       discount,
       promoCode: product.promoCode,
-    };
+    }];
   });
 
   // No real products means no ticker: never invent demo deals, discounts or

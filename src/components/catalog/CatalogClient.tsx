@@ -4,7 +4,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Search, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { Product } from '@/types/product';
-import { getLowestPriceOffer } from '@/lib/pricing';
+import { getLowestInStockOffer } from '@/lib/pricing';
 import { useCategories } from '@/components/providers/SiteConfigProvider';
 import { ProductGrid } from './ProductGrid';
 
@@ -54,11 +54,15 @@ export function CatalogClient({ initialProducts }: CatalogClientProps) {
     });
 
     return [...matched].sort((a, b) => {
-      if (sortBy === 'price-asc') {
-        return getLowestPriceOffer(a).price - getLowestPriceOffer(b).price;
-      }
-      if (sortBy === 'price-desc') {
-        return getLowestPriceOffer(b).price - getLowestPriceOffer(a).price;
+      if (sortBy === 'price-asc' || sortBy === 'price-desc') {
+        const aOffer = getLowestInStockOffer(a);
+        const bOffer = getLowestInStockOffer(b);
+        if (!aOffer && !bOffer) return 0;
+        if (!aOffer) return 1; // products without an in-stock offer sort last
+        if (!bOffer) return -1;
+        return sortBy === 'price-asc'
+          ? aOffer.price - bOffer.price
+          : bOffer.price - aOffer.price;
       }
       if (sortBy === 'rating') {
         return b.rating - a.rating;

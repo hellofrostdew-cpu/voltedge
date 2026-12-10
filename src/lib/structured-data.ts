@@ -67,8 +67,14 @@ export function buildProductSchema(product: Product): Record<string, unknown> {
     schema.brand = { '@type': 'Brand', name: product.brand };
   }
 
-  if (product.offers.length > 0) {
-    schema.offers = product.offers.map((offer) => ({
+  const schemaOffers = (Array.isArray(product.offers) ? product.offers : []).filter((offer) => {
+    if (!Number.isFinite(offer.price) || offer.price < 0) return false;
+    if (offer.inStock && offer.price <= 0) return false;
+    return true;
+  });
+
+  if (schemaOffers.length > 0) {
+    schema.offers = schemaOffers.map((offer) => ({
       '@type': 'Offer',
       price: offer.price,
       priceCurrency: 'USD',

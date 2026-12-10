@@ -17,6 +17,32 @@ export function getLowestPriceOffer(product: Product): StoreOffer {
 }
 
 /**
+ * Cheapest currently purchasable listed offer. Unlike `getLowestPriceOffer`
+ * (kept for admin/diagnostic compatibility), this never returns an
+ * `OutOfStock`, zero-price, malformed, or synthetic fallback offer.
+ */
+export function getLowestInStockOffer(product: Product): StoreOffer | null {
+  const offers = Array.isArray(product.offers) ? product.offers : [];
+  let best: StoreOffer | null = null;
+
+  for (const offer of offers) {
+    if (!offer || !offer.inStock) continue;
+    if (!Number.isFinite(offer.price) || offer.price <= 0) continue;
+    if (best === null || offer.price < best.price) best = offer;
+  }
+
+  return best;
+}
+
+/** Whether `originalPrice` can render as an in-stock discount; does not itself verify provenance. */
+export function hasDisplayableDiscount(offer: StoreOffer | null): boolean {
+  if (!offer || !offer.inStock) return false;
+  if (!Number.isFinite(offer.price) || offer.price <= 0) return false;
+  if (typeof offer.originalPrice !== 'number' || !Number.isFinite(offer.originalPrice)) return false;
+  return offer.originalPrice > offer.price;
+}
+
+/**
  * Live savings for the admin offer editor.
  *
  * Accepts the raw string inputs so it can run on every keystroke. Returns null
