@@ -34,6 +34,8 @@ import { parseVideoUrl } from '@/lib/video';
 import { Badge } from '@/components/ui/Badge';
 import { RatingStars } from '@/components/ui/RatingStars';
 import { ProductCard } from '@/components/catalog/ProductCard';
+import { buildAffiliateClickPayload, trackEvent } from '@/lib/analytics';
+import { ProductViewTracker } from '@/components/analytics/ProductViewTracker';
 import { getGuidesForProduct } from '@/lib/guides';
 
 interface ProductPageProps {
@@ -109,6 +111,15 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-16">
       <JsonLd data={[buildProductSchema(product), buildBreadcrumbSchema(breadcrumbItems)]} />
+      <ProductViewTracker
+        productSlug={product.slug}
+        productName={product.name}
+        category={product.category}
+        brand={product.brand}
+        offerCount={product.offers.length}
+        hasInStockOffer={Boolean(bestOffer)}
+        lowestInStockPrice={bestOffer?.price}
+      />
       {/* Breadcrumb Navigation */}
       <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-slate-400">
         <Link href="/" className="hover:text-sky-400">Home</Link>
@@ -229,6 +240,11 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               {bestOffer && primaryTrackingUrl ? (
                 <AffiliateLink
                   href={primaryTrackingUrl}
+                  analytics={buildAffiliateClickPayload(product, bestOffer, 'product-main', {
+                    sourceProductSlug: product.slug,
+                    sourcePageType: 'product',
+                    intent: 'view_deal',
+                  })}
                   className="w-full sm:w-auto rounded-xl bg-gradient-to-r from-sky-400 to-blue-600 px-6 py-3.5 text-sm font-extrabold text-slate-950 hover:brightness-110 shadow-lg"
                 >
                   Buy at {bestOffer.storeName.split(' ')[0]} <ExternalLink className="ml-2 h-4 w-4" />
@@ -236,6 +252,18 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               ) : (
                 <Link
                   href={`/catalog/${product.slug}`}
+                  onClick={() =>
+                    trackEvent(
+                      'cta_click',
+                      {
+                        ctaName: 'Check availability',
+                        ctaLocation: 'ProductDetail',
+                        destinationPath: `/catalog/${product.slug}`,
+                        sourceProductSlug: product.slug,
+                      },
+                      { sourceProductSlug: product.slug, sourcePageType: 'product', sourcePlacement: 'product-main' }
+                    )
+                  }
                   className="w-full sm:w-auto rounded-xl border border-slate-600 bg-slate-800 px-6 py-3.5 text-sm font-extrabold text-slate-100 hover:border-sky-400/50"
                 >
                   Check availability
@@ -299,6 +327,11 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                       </div>
                       <AffiliateLink
                         href={offerUrl}
+                        analytics={buildAffiliateClickPayload(product, offer, 'product-offer', {
+                          sourceProductSlug: product.slug,
+                          sourcePageType: 'product',
+                          intent: offer.inStock ? 'view_deal' : 'check_availability',
+                        })}
                         className="rounded-lg border border-sky-400/40 bg-sky-500/10 px-3.5 py-2 text-xs font-bold text-sky-300 hover:bg-sky-500/20"
                       >
                         {offer.inStock ? 'View Deal' : 'Check availability'} <ExternalLink className="ml-1.5 h-3 w-3" />

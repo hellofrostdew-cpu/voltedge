@@ -11,14 +11,26 @@ import { CouponBadge } from '@/components/ui/CouponBadge';
 import { RatingStars } from '@/components/ui/RatingStars';
 import { SpecBadge } from '@/components/ui/SpecBadge';
 import { Badge } from '@/components/ui/Badge';
+import {
+  buildAffiliateClickPayload,
+  trackEvent,
+  type AnalyticsSourcePageType,
+} from '@/lib/analytics';
 
 interface ProductCardProps {
   product: Product;
   /** Attribution surface for the Awin clickref: card, guide, etc. */
   placement?: string;
+  sourceGuideSlug?: string;
+  sourceProductSlug?: string;
 }
 
-export function ProductCard({ product, placement = 'card' }: ProductCardProps) {
+export function ProductCard({
+  product,
+  placement = 'card',
+  sourceGuideSlug,
+  sourceProductSlug,
+}: ProductCardProps) {
   const bestOffer = getLowestInStockOffer(product);
   const hasDiscount = hasDisplayableDiscount(bestOffer);
   const discount =
@@ -27,6 +39,22 @@ export function ProductCard({ product, placement = 'card' }: ProductCardProps) {
       : null;
   const trackingUrl = bestOffer ? resolveOfferTrackingUrl(bestOffer, product.slug, placement) : null;
   const highlightedSpecs = product.specs.filter((s) => s.highlight).slice(0, 3);
+  const sourcePageType: AnalyticsSourcePageType = placement === 'guide' ? 'guide' : placement === 'card' ? 'catalog' : 'other';
+  const affiliateClick = bestOffer
+    ? buildAffiliateClickPayload(product, bestOffer, placement, {
+        sourceGuideSlug,
+        sourceProductSlug,
+        sourcePageType,
+      })
+    : null;
+
+  function trackCtaClick(ctaName: string, destinationPath: string): void {
+    trackEvent(
+      'cta_click',
+      { ctaName, ctaLocation: 'ProductCard', destinationPath, sourceProductSlug: product.slug, sourceGuideSlug },
+      { sourceProductSlug: product.slug, sourceGuideSlug, sourcePageType }
+    );
+  }
 
   return (
     <div className="group relative flex flex-col justify-between rounded-2xl border border-slate-800/90 bg-slate-900/60 backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-sky-400/50 hover:shadow-electric-glow overflow-hidden">
@@ -136,6 +164,7 @@ export function ProductCard({ product, placement = 'card' }: ProductCardProps) {
           {bestOffer && trackingUrl ? (
             <AffiliateLink
               href={trackingUrl}
+              analytics={affiliateClick ?? undefined}
               className="col-span-3 rounded-xl bg-gradient-to-r from-sky-400 to-blue-600 py-2.5 px-3 text-xs font-bold text-slate-950 hover:brightness-110 shadow-sm"
             >
               Check Deal <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
@@ -143,6 +172,7 @@ export function ProductCard({ product, placement = 'card' }: ProductCardProps) {
           ) : (
             <Link
               href={`/catalog/${product.slug}`}
+              onClick={() => trackCtaClick('Check availability', `/catalog/${product.slug}`)}
               className="col-span-3 inline-flex items-center justify-center rounded-xl bg-slate-800/70 py-2.5 px-3 text-xs font-bold text-slate-200 hover:border-sky-400/50 hover:text-white transition"
             >
               Check availability
@@ -150,6 +180,7 @@ export function ProductCard({ product, placement = 'card' }: ProductCardProps) {
           )}
           <Link
             href={`/catalog/${product.slug}`}
+            onClick={() => trackCtaClick('Specs', `/catalog/${product.slug}`)}
             className="col-span-2 inline-flex items-center justify-center rounded-xl border border-slate-700 bg-slate-800/70 py-2.5 px-2 text-xs font-semibold text-slate-200 hover:border-sky-400/50 hover:text-white transition"
           >
             Specs <ArrowUpRight className="ml-1 h-3.5 w-3.5" />

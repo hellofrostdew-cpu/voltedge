@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Search, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { Product } from '@/types/product';
 import { getLowestInStockOffer } from '@/lib/pricing';
+import { trackEvent } from '@/lib/analytics';
 import { useCategories } from '@/components/providers/SiteConfigProvider';
 import { ProductGrid } from './ProductGrid';
 
@@ -23,6 +24,7 @@ export function CatalogClient({ initialProducts }: CatalogClientProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>(urlCategory);
   const [searchQuery, setSearchQuery] = useState<string>(urlQuery);
   const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc' | 'rating'>('featured');
+  const lastSearchKey = useRef<string | null>(null);
 
   useEffect(() => {
     setSelectedCategory(urlCategory);
@@ -70,6 +72,44 @@ export function CatalogClient({ initialProducts }: CatalogClientProps) {
       return (b.featured ? 1 : 0) - (a.featured ? 1 : 0);
     });
   }, [initialProducts, selectedCategory, searchQuery, sortBy]);
+
+  useEffect(() => {
+    const query = searchQuery.trim();
+    if (!query) return;
+
+    const resultCount = filteredProducts.length;
+    const key = `${query.toLowerCase()}|${selectedCategory}|${resultCount}`;
+    if (lastSearchKey.current === key) return;
+
+    const timer = window.setTimeout(() => {
+      lastSearchKey.current = key;
+      const locale = document.documentElement.lang || 'en';
+      const sourcePage = window.location.pathname;
+
+      trackEvent(
+        'search_query',
+        {
+          querySanitized: query,
+          resultCount,
+          selectedCategory,
+          sort: sortBy,
+          sourcePage,
+          locale,
+        },
+        { sourcePageType: 'catalog', sourcePlacement: 'catalog-search' }
+      );
+
+      if (resultCount === 0) {
+        trackEvent(
+          'search_no_results',
+          { querySanitized: query, selectedCategory, sourcePage, locale },
+          { sourcePageType: 'catalog', sourcePlacement: 'catalog-search' }
+        );
+      }
+    }, 300);
+
+    return () => window.clearTimeout(timer);
+  }, [searchQuery, filteredProducts.length, selectedCategory, sortBy]);
 
   const handleReset = () => {
     setSelectedCategory('all');
