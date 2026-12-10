@@ -203,18 +203,24 @@ export const siteConfigSchema = z.object({
   updatedAt: z.string().optional(),
 });
 
+function isCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+const calendarDateSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, { message: 'Use YYYY-MM-DD' })
+  .refine(isCalendarDate, { message: 'Use a real calendar date in YYYY-MM-DD' });
+
 export const guideInputSchema = z.object({
   slug: slugSchema,
   title: z.string().trim().min(5).max(200),
   excerpt: z.string().trim().min(10).max(400),
-  publishedAt: z
-    .string()
-    .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, { message: 'Use YYYY-MM-DD' }),
-  updatedAt: z
-    .string()
-    .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, { message: 'Use YYYY-MM-DD' }),
+  publishedAt: calendarDateSchema,
+  updatedAt: calendarDateSchema,
   author: z.string().trim().min(2).max(80),
   authorRole: z.string().trim().min(2).max(120),
   category: z.enum(PRODUCT_CATEGORY_IDS as [string, ...string[]]),
@@ -222,6 +228,14 @@ export const guideInputSchema = z.object({
   readingTime: z.string().trim().min(2).max(40),
   featuredProducts: z.array(slugSchema).max(6),
   content: z.string().min(20).max(80_000),
+}).superRefine((guide, ctx) => {
+  if (guide.updatedAt < guide.publishedAt) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['updatedAt'],
+      message: 'Updated date cannot precede published date',
+    });
+  }
 });
 
 export type GuideInput = z.infer<typeof guideInputSchema>;

@@ -58,3 +58,37 @@ describe('productDraftSchema', () => {
     ).toBe(false);
   });
 });
+
+
+describe('guideInputSchema calendar dates', () => {
+  it('accepts real dates, rejects impossible dates and invalid chronology', async () => {
+    const { guideInputSchema } = await import('./schemas');
+    const valid = {
+      slug: 'test-guide',
+      title: 'Test guide title',
+      excerpt: 'A sufficiently long test excerpt.',
+      publishedAt: '2026-12-10',
+      updatedAt: '2026-12-10',
+      author: 'Editor',
+      authorRole: 'Editor',
+      category: 'desk-setup',
+      coverImage: 'https://example.com/cover.jpg',
+      readingTime: '5 min read',
+      featuredProducts: [],
+      content: 'A sufficiently long test content body.',
+    };
+
+    expect(guideInputSchema.safeParse(valid).success).toBe(true);
+    expect(guideInputSchema.safeParse({ ...valid, updatedAt: '2024-02-29' }).success).toBe(false);
+    expect(guideInputSchema.safeParse({ ...valid, updatedAt: '2026-02-30' }).success).toBe(false);
+    expect(guideInputSchema.safeParse({ ...valid, updatedAt: '2026-99-99' }).success).toBe(false);
+    expect(guideInputSchema.safeParse({ ...valid, updatedAt: '2026-12-09' }).success).toBe(false);
+    expect(
+      guideInputSchema.safeParse({
+        ...valid,
+        publishedAt: '2024-02-29',
+        updatedAt: '2024-02-29',
+      }).success
+    ).toBe(true);
+  });
+});

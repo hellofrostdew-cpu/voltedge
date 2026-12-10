@@ -1,4 +1,4 @@
-# Content Depth — local implementation complete; production sync pending
+# Content Depth — complete; final expert audit patches local
 
 ## Baseline verified (2026-12-10)
 
@@ -20,8 +20,9 @@
 7. Added `getGuidesForProduct`.
 8. Added Product → relevant guides rendering; Guide → products already uses `featuredProducts`.
 9. Updated `updatedAt`, `readingTime`, content accuracy cautions; no invented testing, prices, product data, ratings, reviews.
-10. Re-ran `npm run check`, `npm run build`, Cloudflare Next-on-Pages; **43 tests passed**.
+10. Re-ran `npm run check`, `npm run build`, Cloudflare Next-on-Pages; **44 tests passed**.
 11. Validated local frontmatter, dates, reading-time format, FAQs, links, featured products, canonical schema construction.
+12. Expert audit: confirmed Guides Admin `Published` + `Updated`; corrected content-refresh `updatedAt`-only diffing; added calendar + chronology validation; validate merged output.
 
 ## Production sync — requires explicit review + `--apply`
 

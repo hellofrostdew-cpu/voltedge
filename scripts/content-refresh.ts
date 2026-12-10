@@ -291,8 +291,16 @@ function changedKeys(existing: Record<string, unknown> | undefined, incoming: Re
   if (!existing) return Object.keys(incoming).filter((key) => isFilled(incoming[key]));
   const changed: string[] = [];
   for (const [key, value] of Object.entries(incoming)) {
-    if (key === 'id' || key === 'createdAt' || key === 'updatedAt') continue;
+    if (key === 'id' || key === 'createdAt') continue;
     if (value === undefined || !isFilled(value)) continue;
+
+    // `mergeGuide` applies a supplied `updatedAt` even in fill-only mode;
+    // reflect that in the dry-run/apply diff instead of hiding date-only edits.
+    if (key === 'updatedAt') {
+      if (!jsonEquals(existing[key], value)) changed.push(key);
+      continue;
+    }
+
     const currentlyFilled = isFilled(existing[key]);
     if (currentlyFilled && !force) continue;
     if (jsonEquals(existing[key], value)) continue;
@@ -339,6 +347,13 @@ async function refreshGuides(options: CliOptions): Promise<{ created: number; up
     const existingRow = existingBySlug.get(guide.slug);
     const existing = existingRow ? rowToGuideInput(existingRow) : undefined;
     const merged = mergeGuide(existing, guide, options.force);
+    const mergedCheck = guideInputSchema.safeParse(merged);
+    if (!mergedCheck.success) {
+      report.failed += 1;
+      console.error(`[failed] ${guide.slug}: merged output invalid: ${formatZodError(mergedCheck.error)}`);
+      continue;
+    }
+
     const keys = changedKeys(
       existing ? (existing as unknown as Record<string, unknown>) : undefined,
       guide as unknown as Record<string, unknown>,
@@ -356,7 +371,7 @@ async function refreshGuides(options: CliOptions): Promise<{ created: number; up
     if (!options.apply) continue;
 
     try {
-      await upsertRows(TABLES.guides, [guideToRow(merged)], 'slug');
+      await upsertRows(TABLES.guides, [guideToRow(mergedCheck.data)], 'slug');
       if (existing) report.updated += 1;
       else report.created += 1;
     } catch (error) {
