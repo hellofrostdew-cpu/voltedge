@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 import Link from 'next/link';
 import { ExternalLink, ArrowUpRight, CheckCircle2, Flame } from 'lucide-react';

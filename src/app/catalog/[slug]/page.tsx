@@ -34,7 +34,8 @@ import { parseVideoUrl } from '@/lib/video';
 import { Badge } from '@/components/ui/Badge';
 import { RatingStars } from '@/components/ui/RatingStars';
 import { ProductCard } from '@/components/catalog/ProductCard';
-import { buildAffiliateClickPayload, trackEvent } from '@/lib/analytics';
+import { buildAffiliateClickPayload } from '@/lib/analytics';
+import { CtaLink } from '@/components/analytics/CtaLink';
 import { ProductViewTracker } from '@/components/analytics/ProductViewTracker';
 import { getGuidesForProduct } from '@/lib/guides';
 
@@ -250,24 +251,16 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                   Buy at {bestOffer.storeName.split(' ')[0]} <ExternalLink className="ml-2 h-4 w-4" />
                 </AffiliateLink>
               ) : (
-                <Link
+                <CtaLink
                   href={`/catalog/${product.slug}`}
-                  onClick={() =>
-                    trackEvent(
-                      'cta_click',
-                      {
-                        ctaName: 'Check availability',
-                        ctaLocation: 'ProductDetail',
-                        destinationPath: `/catalog/${product.slug}`,
-                        sourceProductSlug: product.slug,
-                      },
-                      { sourceProductSlug: product.slug, sourcePageType: 'product', sourcePlacement: 'product-main' }
-                    )
-                  }
+                  ctaName="Check availability"
+                  ctaLocation="ProductDetail"
+                  sourceProductSlug={product.slug}
+                  sourcePageType="product"
                   className="w-full sm:w-auto rounded-xl border border-slate-600 bg-slate-800 px-6 py-3.5 text-sm font-extrabold text-slate-100 hover:border-sky-400/50"
                 >
                   Check availability
-                </Link>
+                </CtaLink>
               )}
             </div>
 
