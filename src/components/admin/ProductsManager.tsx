@@ -22,6 +22,10 @@ import {
   formatDate,
 } from './ui';
 
+function reviewStatusOf(product: Product): Product['reviewStatus'] {
+  return product.reviewStatus ?? 'published';
+}
+
 export function ProductsManager({
   initialProducts,
   categories,
@@ -62,7 +66,10 @@ export function ProductsManager({
         status === 'all' ||
         (status === 'visible' && product.visible !== false) ||
         (status === 'hidden' && product.visible === false) ||
-        (status === 'featured' && product.featured);
+        (status === 'featured' && product.featured) ||
+        (status === 'published' && reviewStatusOf(product) === 'published') ||
+        (status === 'needs_review' && reviewStatusOf(product) === 'needs_review') ||
+        (status === 'draft' && reviewStatusOf(product) === 'draft');
       return matchesQuery && matchesCategory && matchesStatus;
     });
   }, [products, query, category, status]);
@@ -145,6 +152,9 @@ export function ProductsManager({
             <option value="visible">Visible</option>
             <option value="hidden">Hidden</option>
             <option value="featured">Featured</option>
+            <option value="published">Published</option>
+          <option value="needs_review">Needs review</option>
+          <option value="draft">Draft</option>
           </Select>
         </div>
       </Panel>
@@ -164,7 +174,7 @@ export function ProductsManager({
             </thead>
             <tbody className="divide-y divide-slate-800/80">
               {filtered.map((product) => {
-                const best = getLowestPriceOffer(product);
+                const best = product.offers.length > 0 ? getLowestPriceOffer(product) : null;
                 return (
                   <tr key={product.id} className="hover:bg-slate-800/30">
                     <td className="px-4 py-3">
@@ -177,11 +187,17 @@ export function ProductsManager({
                       {categories.find((cat) => cat.id === product.category)?.shortName ?? product.category}
                     </td>
                     <td className="px-4 py-3">
-                      <span className="font-bold text-white">{formatPrice(best.price)}</span>
-                      {best.originalPrice && (
-                        <span className="ml-1.5 text-[11px] text-slate-500 line-through">
-                          {formatPrice(best.originalPrice)}
-                        </span>
+                      {best ? (
+                        <>
+                          <span className="font-bold text-white">{formatPrice(best.price)}</span>
+                          {best.originalPrice && (
+                            <span className="ml-1.5 text-[11px] text-slate-500 line-through">
+                              {formatPrice(best.originalPrice)}
+                            </span>
+                          )}
+                        </>
+                      ) : (
+                        <span className="text-slate-500">—</span>
                       )}
                     </td>
                     <td className="px-4 py-3">
@@ -193,6 +209,11 @@ export function ProductsManager({
                         ) : (
                           <span className="rounded border border-emerald-400/30 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-300">
                             Live
+                          </span>
+                        )}
+                        {reviewStatusOf(product) !== 'published' && (
+                          <span className="rounded border border-amber-400/30 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-300">
+                            {reviewStatusOf(product) === 'draft' ? 'Draft' : 'Needs review'}
                           </span>
                         )}
                         {product.featured && (

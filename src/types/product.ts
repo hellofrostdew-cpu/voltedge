@@ -13,6 +13,10 @@ export const PRODUCT_CATEGORY_IDS: ProductCategory[] = [
 
 export type AffiliateNetwork = 'awin' | 'aliexpress' | 'direct';
 
+export type ReviewStatus = 'draft' | 'needs_review' | 'published';
+
+export const REVIEW_STATUSES: ReviewStatus[] = ['draft', 'needs_review', 'published'];
+
 export interface TechSpec {
   label: string;
   value: string;
@@ -59,6 +63,14 @@ export interface Product {
   videoUrl?: string;
   /** Public visibility. Missing means visible (legacy records). */
   visible?: boolean;
+  /** Editorial readiness. Only `published` products appear on the public site. */
+  reviewStatus?: ReviewStatus;
+  /** Canonical merchant product URL used to prevent duplicates. */
+  sourceUrl?: string;
+  /** Last time source data was fetched; ISO-8601. */
+  lastFetchedAt?: string;
+  /** Warnings captured during the last automated fetch. */
+  fetchWarnings?: string[];
   createdAt?: string;
   updatedAt?: string;
 }

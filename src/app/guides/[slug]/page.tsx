@@ -16,6 +16,7 @@ import { Product } from '@/types/product';
 import { TableOfContents } from '@/components/guides/TableOfContents';
 import { MarkdownBody } from '@/components/guides/MarkdownBody';
 import { GuideViewTracker } from '@/components/guides/GuideViewTracker';
+import { buildFaqSchema, extractFaqItems } from '@/lib/faq';
 import { ProductCard } from '@/components/catalog/ProductCard';
 import { Badge } from '@/components/ui/Badge';
 import { SafeImage } from '@/components/ui/SafeImage';
@@ -76,9 +77,13 @@ export default async function GuideDetailPage({ params }: GuidePageProps) {
     { name: frontmatter.title },
   ];
 
+  const faqItems = extractFaqItems(content);
+  const structuredData = [buildArticleSchema(guide), buildBreadcrumbSchema(breadcrumbItems)];
+  if (faqItems.length > 0) structuredData.push(buildFaqSchema(faqItems));
+
   return (
     <article className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 space-y-12">
-      <JsonLd data={[buildArticleSchema(guide), buildBreadcrumbSchema(breadcrumbItems)]} />
+      <JsonLd data={structuredData} />
       <GuideViewTracker slug={slug} />
       {/* Breadcrumb */}
       <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-slate-400">

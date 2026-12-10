@@ -13,7 +13,7 @@ import {
   Ticket,
   Trash2,
 } from 'lucide-react';
-import { Product, ProductCategory, StoreOffer } from '@/types/product';
+import { Product, ProductCategory, ReviewStatus, StoreOffer } from '@/types/product';
 import { slugify, formatDecimalForInput, parseDecimal } from '@/lib/utils';
 import { computeOfferDiscount } from '@/lib/pricing';
 import { VIDEO_HINT, parseVideoUrl } from '@/lib/video';
@@ -69,6 +69,10 @@ interface Draft {
   featured: boolean;
   bestseller: boolean;
   visible: boolean;
+  reviewStatus: ReviewStatus;
+  sourceUrl: string;
+  lastFetchedAt: string;
+  fetchWarnings: string[];
   promoCode: string;
   customDiscountBadge: string;
   videoUrl: string;
@@ -123,6 +127,10 @@ function toDraft(product?: Product | null): Draft {
       featured: false,
       bestseller: false,
       visible: true,
+      reviewStatus: 'published',
+      sourceUrl: '',
+      lastFetchedAt: '',
+      fetchWarnings: [],
       promoCode: '',
       customDiscountBadge: '',
       videoUrl: '',
@@ -158,13 +166,17 @@ function toDraft(product?: Product | null): Draft {
     featured: Boolean(product.featured),
     bestseller: Boolean(product.bestseller),
     visible: product.visible !== false,
+    reviewStatus: product.reviewStatus ?? 'published',
+    sourceUrl: product.sourceUrl ?? '',
+    lastFetchedAt: product.lastFetchedAt ?? '',
+    fetchWarnings: product.fetchWarnings ?? [],
     promoCode: product.promoCode ?? '',
     customDiscountBadge: product.customDiscountBadge ?? '',
     videoUrl: product.videoUrl ?? '',
   };
 }
 
-function toPayload(draft: Draft): Record<string, unknown> {
+function toPayload(draft: Draft, reviewStatus: ReviewStatus): Record<string, unknown> {
   return {
     name: draft.name.trim(),
     slug: draft.slug.trim(),
@@ -195,6 +207,10 @@ function toPayload(draft: Draft): Record<string, unknown> {
     featured: draft.featured,
     bestseller: draft.bestseller,
     visible: draft.visible,
+    reviewStatus,
+    sourceUrl: draft.sourceUrl.trim() || undefined,
+    lastFetchedAt: draft.lastFetchedAt || undefined,
+    fetchWarnings: draft.fetchWarnings,
     promoCode: draft.promoCode.trim() || undefined,
     customDiscountBadge: draft.customDiscountBadge.trim() || undefined,
     videoUrl: draft.videoUrl.trim() || undefined,
@@ -330,10 +346,10 @@ export function ProductForm({
 
     setDraft((current) => ({
       ...current,
-      name: result.title ?? '',
-      slug: result.title ? slugify(result.title) : '',
-      brand: result.brand ?? '',
-      category: result.category ?? 'power-charging',
+      name: result.title ?? current.name,
+      slug: result.title ? slugify(result.title) : current.slug,
+      brand: result.brand ?? current.brand ?? '',
+      category: result.category ?? current.category ?? 'power-charging',
       rating: result.rating !== null ? formatDecimalForInput(result.rating) : '',
       reviewCount: result.reviewCount !== null ? formatDecimalForInput(result.reviewCount) : '',
       shortDescription: result.shortDescription ?? '',
@@ -341,6 +357,9 @@ export function ProductForm({
       images,
       specs,
       offers,
+      sourceUrl: result.sourceUrl ?? '',
+      lastFetchedAt: result.lastFetchedAt ?? '',
+      fetchWarnings: result.fetchWarnings ?? result.warnings,
       // Seller video is reference-only. Never auto-fill this field.
       videoUrl: '',
       promoCode: '',
@@ -348,11 +367,10 @@ export function ProductForm({
     }));
   };
 
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
+  const save = async (reviewStatus: ReviewStatus) => {
     setError(null);
 
-    const payload = toPayload(draft);
+    const payload = toPayload(draft, reviewStatus);
     if (!payload.slug) payload.slug = slugify(draft.name);
 
     setBusy(true);
@@ -372,6 +390,11 @@ export function ProductForm({
       return;
     }
     onSaved(result.data.product);
+  };
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    await save(product ? draft.reviewStatus : 'published');
   };
 
   return (
@@ -968,6 +991,9 @@ export function ProductForm({
       <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-800 pt-4">
         <Button type="button" variant="ghost" onClick={onCancel} disabled={busy}>
           Cancel
+        </Button>
+        <Button type="button" variant="secondary" disabled={busy} onClick={() => void save('needs_review')}>
+          Save as draft
         </Button>
         <Button type="submit" variant="primary" loading={busy}>
           {product ? 'Save changes' : 'Create product'}

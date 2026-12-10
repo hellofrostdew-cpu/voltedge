@@ -31,6 +31,8 @@ export interface ExtractedPage {
   images: string[];
   videoUrl: string | null;
   specs: ExtractedSpec[];
+  /** Per-source fallback diagnostics; safe to expose to admins, not shoppers. */
+  extractionTrace: Array<{ field: string; source: string; result: 'hit' | 'miss' }>;
   /** True when the fetched page is a 404 / item-unavailable template. */
   errorPage: boolean;
   warnings: string[];
@@ -96,6 +98,21 @@ function stripTags(value: string): string {
 
 function collapse(value: string): string {
   return value.replace(/\s+/g, ' ').trim();
+}
+
+/** Conservative DOM description fallback: first substantial paragraph. */
+function firstLongParagraph(html: string): string | null {
+  const re = /<p\b[^>]*>([\s\S]*?)<\/p>/gi;
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(html))) {
+    const candidate = collapse(stripTags(match[1] ?? ''));
+    if (candidate.length < 80) continue;
+    if (/cookie|copyright|all rights reserved|privacy policy|subscribe to|newsletter/i.test(candidate)) {
+      continue;
+    }
+    return candidate;
+  }
+  return null;
 }
 
 function round2(value: number): number {
@@ -374,6 +391,19 @@ function priceFromMeta(meta: Map<string, string>, html: string): Priced {
 
   if (microdata) {
     const parsed = toAmount(microdata);
+    if (parsed !== null) return { price: parsed, originalPrice: null, currency };
+  }
+
+  // Conservative last-resort extraction for embedded verified price fields.
+  // These patterns require an explicit numeric value; no symbol/format guessing.
+  const regexPatterns = [
+    /(?:"|')(?:price|salePrice|currentPrice|finalPrice|priceAmount)(?:"|')\s*:\s*(?:"|')?([\d.,]+)(?:"|')?/i,
+    /(?:data-price|data-price-amount|data-current-price)\s*=\s*(?:"|')([\d.,]+)(?:"|')/i,
+    /(?:"|')(?:price|salePrice)(?:"|')\s*:\s*(?:"|')?[$€£]?\s*([\d.,]+)(?:"|')?/i,
+  ];
+  for (const pattern of regexPatterns) {
+    const match = html.match(pattern);
+    const parsed = match?.[1] ? toAmount(match[1]) : null;
     if (parsed !== null) return { price: parsed, originalPrice: null, currency };
   }
 
@@ -1396,14 +1426,24 @@ export function extractPage(html: string, finalUrl: string): ExtractedPage {
 
   const productName = product ? readString(product['name']) : null;
 
-  const titleSources = [titleTag, meta.get('og:title'), meta.get('twitter:title'), firstH1]
-    .map((candidate) => cleanTitle(candidate))
-    .filter((candidate): candidate is string => Boolean(candidate));
+  const extractionTrace: Array<{ field: string; source: string; result: 'hit' | 'miss' }> = [];
 
-  const hasRealTitle =
-    titleSources.some((candidate) => !BLOCKED_TITLE.test(candidate)) ||
-    ali.title !== null ||
-    productName !== null;
+  const titleCandidatesRaw = [
+    { source: 'json-ld name', value: productName },
+    { source: 'AliExpress titleModule', value: ali.title },
+    { source: 'og:title', value: meta.get('og:title') ?? null },
+    { source: 'twitter:title', value: meta.get('twitter:title') ?? null },
+    { source: 'h1', value: firstH1 },
+    { source: 'title tag', value: titleTag },
+  ];
+  const titleCandidates = titleCandidatesRaw
+    .map((candidate) => ({ ...candidate, value: cleanTitle(candidate.value) }))
+    .filter((candidate): candidate is { source: string; value: string } =>
+      Boolean(candidate.value)
+    );
+  const titleSources = titleCandidates.map((candidate) => candidate.value);
+  const titlePick = titleCandidates.find((candidate) => !BLOCKED_TITLE.test(candidate.value));
+  const hasRealTitle = Boolean(titlePick);
 
   // Title/path checks always apply. The AliExpress "not found" copy also lives
   // in a shared i18n blob, so only trust it when no real product title was found.
@@ -1431,6 +1471,7 @@ export function extractPage(html: string, finalUrl: string): ExtractedPage {
       images: [],
       videoUrl: null,
       specs: [],
+      extractionTrace: [],
       errorPage: true,
       warnings: [
         'That link opened a 404 / “item no longer available” page — nothing was imported.',
@@ -1438,28 +1479,49 @@ export function extractPage(html: string, finalUrl: string): ExtractedPage {
     };
   }
 
-  const rawTitle = cleanTitle(
-    productName ??
-      ali.title ??
-      meta.get('og:title') ??
-      meta.get('twitter:title') ??
-      titleTag ??
-      firstH1
-  );
-  const title = rawTitle && !BLOCKED_TITLE.test(rawTitle) ? rawTitle : null;
+  const title = titlePick?.value ?? null;
 
-  const descriptionRaw =
-    (product ? readString(product['description']) : null) ??
-    meta.get('og:description') ??
-    meta.get('description') ??
-    meta.get('twitter:description') ??
-    null;
+  for (const candidate of titleCandidatesRaw) {
+    const source = candidate.source;
+    extractionTrace.push({
+      field: 'title',
+      source,
+      result: titlePick?.source === source ? 'hit' : 'miss',
+    });
+  }
 
-  const description = cleanDescription(descriptionRaw);
+  const descriptionSources = [
+    { source: 'json-ld', value: product ? readString(product['description']) : null },
+    { source: 'og:description', value: meta.get('og:description') ?? null },
+    { source: 'meta[name=description]', value: meta.get('description') ?? null },
+    { source: 'twitter:description', value: meta.get('twitter:description') ?? null },
+    { source: 'microdata', value: meta.get('itemprop:description') ?? null },
+    { source: 'first-long-paragraph', value: firstLongParagraph(html) },
+  ];
+  const descriptionPick = descriptionSources.find((candidate) => candidate.value?.trim());
+
+  for (const candidate of descriptionSources) {
+    extractionTrace.push({
+      field: 'description',
+      source: candidate.source,
+      result: descriptionPick?.source === candidate.source ? 'hit' : 'miss',
+    });
+  }
+
+  const description = cleanDescription(descriptionPick?.value ?? null);
   const shortDescription = toShortDescription(description) ?? shortDescriptionFromTitle(title);
 
   let brand = brandFrom(product);
   if (!brand) brand = ali.brand;
+  if (!brand) {
+    brand =
+      meta.get('og:brand') ??
+      meta.get('product:brand') ??
+      meta.get('itemprop:brand') ??
+      meta.get('twitter:brand') ??
+      null;
+  }
+  if (brand) brand = collapse(brand);
 
   const category = inferCategory(
     title,
@@ -1519,6 +1581,7 @@ export function extractPage(html: string, finalUrl: string): ExtractedPage {
     meta.get('og:image') ?? '',
     meta.get('twitter:image') ?? '',
     meta.get('twitter:image:src') ?? '',
+    meta.get('itemprop:image') ?? '',
   ];
   const runParamsImages = ali.images;
   const domImages = imagesFromHtml(html);
@@ -1596,6 +1659,7 @@ export function extractPage(html: string, finalUrl: string): ExtractedPage {
     images,
     videoUrl,
     specs,
+    extractionTrace,
     errorPage: false,
     warnings,
   };

@@ -57,14 +57,42 @@ create table if not exists public.products (
   custom_discount_badge text,
   video_url            text,
   visible              boolean not null default true,
+  review_status        text not null default 'published'
+                       check (review_status in ('draft','needs_review','published')),
+  source_url           text,
+  last_fetched_at      timestamptz,
+  fetch_warnings       jsonb not null default '[]'::jsonb,
   created_at           timestamptz not null default now(),
   updated_at           timestamptz not null default now()
 );
+
+-- Keep `CREATE TABLE IF NOT EXISTS` installs re-runnable on legacy databases.
+alter table public.products add column if not exists review_status text not null default 'published';
+alter table public.products add column if not exists source_url text;
+alter table public.products add column if not exists last_fetched_at timestamptz;
+alter table public.products add column if not exists fetch_warnings jsonb not null default '[]'::jsonb;
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'products_review_status_check'
+      and conrelid = 'public.products'::regclass
+  ) then
+    alter table public.products
+      add constraint products_review_status_check
+      check (review_status in ('draft','needs_review','published'));
+  end if;
+end $$;
 
 create index if not exists products_category_idx on public.products (category);
 create index if not exists products_visible_idx  on public.products (visible);
 create index if not exists products_featured_idx on public.products (featured) where featured;
 create unique index if not exists products_slug_idx on public.products (slug);
+create unique index if not exists products_source_url_key
+  on public.products (source_url)
+  where source_url is not null;
+create index if not exists products_review_status_idx on public.products (review_status);
 
 drop trigger if exists products_set_updated_at on public.products;
 create trigger products_set_updated_at
@@ -137,7 +165,7 @@ drop policy if exists "public read visible products" on public.products;
 create policy "public read visible products"
   on public.products for select
   to anon, authenticated
-  using (visible = true);
+  using (visible = true and review_status = 'published');
 
 drop policy if exists "public read site config" on public.site_config;
 create policy "public read site config"

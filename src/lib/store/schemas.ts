@@ -118,6 +118,41 @@ export const productSchema = z.object({
   customDiscountBadge: optionalString(discountBadgeSchema),
   videoUrl: optionalString(videoUrlSchema),
   visible: z.boolean().optional(),
+  reviewStatus: z.enum(['draft', 'needs_review', 'published']).optional().default('published'),
+  sourceUrl: optionalString(z.string().trim().max(2000)),
+  lastFetchedAt: optionalString(z.string().trim().max(80)),
+  fetchWarnings: z.array(z.string().trim().min(1).max(800)).max(100).optional(),
+  createdAt: z.string().optional(),
+  updatedAt: z.string().optional(),
+});
+
+/**
+ * Lenient editorial schema. Incomplete products can be saved as `draft` or
+ * `needs_review`; `productSchema` remains the hard gate for `published`.
+ */
+export const productDraftSchema = z.object({
+  id: z.string().trim().min(1).max(120),
+  slug: slugSchema,
+  name: z.string().trim().min(1).max(200),
+  brand: z.string().trim().max(120).optional(),
+  category: z.enum(PRODUCT_CATEGORY_IDS as [string, ...string[]]),
+  shortDescription: z.string().trim().max(400).default(''),
+  description: z.string().trim().max(8000).optional(),
+  images: z.array(imageUrlSchema).max(8).default([]),
+  specs: z.array(techSpecSchema).max(24).default([]),
+  offers: z.array(storeOfferSchema).max(8).default([]),
+  rating: z.number().finite().min(0).max(5).default(0),
+  reviewCount: z.number().int().min(0).max(1_000_000).default(0),
+  featured: z.boolean().optional(),
+  bestseller: z.boolean().optional(),
+  promoCode: optionalString(promoCodeSchema),
+  customDiscountBadge: optionalString(discountBadgeSchema),
+  videoUrl: optionalString(videoUrlSchema),
+  visible: z.boolean().optional(),
+  reviewStatus: z.enum(['draft', 'needs_review', 'published']).optional().default('needs_review'),
+  sourceUrl: optionalString(z.string().trim().max(2000)),
+  lastFetchedAt: optionalString(z.string().trim().max(80)),
+  fetchWarnings: z.array(z.string().trim().min(1).max(800)).max(100).optional(),
   createdAt: z.string().optional(),
   updatedAt: z.string().optional(),
 });

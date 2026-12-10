@@ -25,6 +25,15 @@ export interface ScrapedOffer {
  * and the form must be able to fill only what is real. Ratings and review
  * counts are never invented.
  */
+export type ScrapeQuality = 'ready' | 'needs_review';
+export type ScrapeReviewStatus = 'draft' | 'needs_review' | 'published';
+
+export interface ExtractionTraceEntry {
+  field: string;
+  source: string;
+  result: 'hit' | 'miss';
+}
+
 export interface ScrapeResult {
   url: string;
   resolvedUrl: string;
@@ -52,4 +61,17 @@ export interface ScrapeResult {
   warnings: string[];
   /** True when at least one important field could not be read. */
   partial: boolean;
+  /** Canonical merchant URL for duplicate prevention, when it can be determined. */
+  sourceUrl: string | null;
+  /** ISO timestamp for when source data was fetched. */
+  lastFetchedAt: string | null;
+  /** Snapshot of warnings produced by this fetch. */
+  fetchWarnings: string[];
+  /** Fields that were not read; never blocks saving a draft. */
+  missingFields: string[];
+  quality: ScrapeQuality;
+  /** Suggested editorial state for a newly-created product. */
+  reviewStatus: ScrapeReviewStatus;
+  /** Diagnostic per-field source attempts; not shown as user-facing copy. */
+  extractionTrace: ExtractionTraceEntry[];
 }

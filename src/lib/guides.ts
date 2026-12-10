@@ -123,6 +123,12 @@ export async function getAllGuidesSafe(): Promise<Guide[]> {
   }
 }
 
+/** Guides that recommend a product, derived from verified `featuredProducts`. */
+export async function getGuidesForProduct(productSlug: string): Promise<Guide[]> {
+  const guides = await getAllGuides();
+  return guides.filter((guide) => (guide.frontmatter.featuredProducts ?? []).includes(productSlug));
+}
+
 export const getGuideBySlug = cache(async function getGuideBySlug(
   slug: string
 ): Promise<Guide | undefined> {

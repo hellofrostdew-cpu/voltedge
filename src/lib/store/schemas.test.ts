@@ -29,3 +29,32 @@ describe('imageUrlSchema', () => {
     expect(imageUrlSchema.safeParse('javascript:alert(1)').success).toBe(false);
   });
 });
+
+describe('productDraftSchema', () => {
+  it('saves incomplete products for review without weakening published validation', async () => {
+    const { productDraftSchema, productSchema } = await import('./schemas');
+    const incomplete = {
+      id: 'prod-draft',
+      slug: 'incomplete-product',
+      name: 'Incomplete product',
+      category: 'power-charging',
+      reviewStatus: 'needs_review',
+    };
+
+    expect(productDraftSchema.safeParse(incomplete).success).toBe(true);
+    expect(productSchema.safeParse(incomplete).success).toBe(false);
+  });
+
+  it('still validates fields that are present on a draft', async () => {
+    const { productDraftSchema } = await import('./schemas');
+    expect(
+      productDraftSchema.safeParse({
+        id: 'prod-draft',
+        slug: 'incomplete-product',
+        name: 'Incomplete product',
+        category: 'power-charging',
+        images: ['javascript:alert(1)'],
+      }).success
+    ).toBe(false);
+  });
+});

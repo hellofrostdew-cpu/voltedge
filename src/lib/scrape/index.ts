@@ -13,7 +13,8 @@ import {
   type PdpNpiPrice,
 } from './guard';
 import { fetchShopifyProduct } from './shopify';
-import type { ScrapedOffer, ScrapeResult, ScrapeSource } from './types';
+import type { ExtractionTraceEntry, ScrapedOffer, ScrapeResult, ScrapeSource } from './types';
+import { canonicalSourceUrl } from '@/lib/source-url';
 
 /**
  * Orchestrates a single import: normalise the input, resolve Awin wrappers,
@@ -136,8 +137,61 @@ function hasProductSignal(extracted: ExtractedPage): boolean {
       extracted.price !== null ||
       extracted.images.length > 0 ||
       Boolean(extracted.description) ||
+      Boolean(extracted.shortDescription) ||
       extracted.specs.length > 0)
   );
+}
+
+interface ScrapeAnalysis {
+  missingFields: string[];
+  quality: 'ready' | 'needs_review';
+  reviewStatus: 'draft' | 'needs_review' | 'published';
+  extractionTrace: ExtractionTraceEntry[];
+}
+
+function analyseExtraction(extracted: ExtractedPage): ScrapeAnalysis {
+  const missingFields: string[] = [];
+  const markMissing = (condition: boolean, field: string): void => {
+    if (condition) missingFields.push(field);
+  };
+
+  markMissing(!extracted.title, 'title');
+  markMissing(!extracted.shortDescription, 'shortDescription');
+  markMissing(!extracted.description, 'description');
+  markMissing(extracted.price === null, 'price');
+  markMissing(extracted.originalPrice === null, 'originalPrice');
+  markMissing(extracted.images.length === 0, 'images');
+  markMissing(!extracted.brand, 'brand');
+  markMissing(!extracted.category, 'category');
+  markMissing(extracted.specs.length === 0, 'specs');
+  markMissing(extracted.rating === null, 'rating');
+  markMissing(extracted.reviewCount === null, 'reviewCount');
+
+  // Hard requirements for a `published` product; all other gaps leave a review draft.
+  const requiredMissing = [
+    !extracted.title && 'title',
+    !extracted.shortDescription && 'shortDescription',
+    extracted.price === null && 'price',
+    extracted.images.length === 0 && 'images',
+    !extracted.category && 'category',
+  ].filter(Boolean);
+  const ready = requiredMissing.length === 0;
+
+  return {
+    missingFields,
+    quality: ready ? 'ready' : 'needs_review',
+    reviewStatus: ready ? 'published' : 'needs_review',
+    extractionTrace: extracted.extractionTrace,
+  };
+}
+
+function emptyAnalysis(): ScrapeAnalysis {
+  return {
+    missingFields: ['title', 'shortDescription', 'price', 'images', 'category', 'offers'],
+    quality: 'needs_review',
+    reviewStatus: 'needs_review',
+    extractionTrace: [],
+  };
 }
 
 function hasChallengeMarkers(html: string): boolean {
@@ -212,6 +266,11 @@ function applyAliExpressPriceHints(extracted: ExtractedPage, hint: PdpNpiPrice |
 }
 
 function blockedResult(input: string, page: FetchedPage, host: string, awin: AwinLink | null): ScrapeResult {
+  const warnings = [BLOCKED_WARNING];
+  const analysis = emptyAnalysis();
+  const sourceUrl =
+    canonicalSourceUrl(page.finalUrl) ?? canonicalSourceUrl(awin?.destination ?? input) ?? null;
+
   return {
     url: input,
     resolvedUrl: page.finalUrl,
@@ -239,8 +298,15 @@ function blockedResult(input: string, page: FetchedPage, host: string, awin: Awi
       inStock: true,
       tags: host.includes('aliexpress') ? ['aliexpress'] : [],
     },
-    warnings: [BLOCKED_WARNING],
+    warnings,
     partial: true,
+    sourceUrl,
+    lastFetchedAt: new Date().toISOString(),
+    fetchWarnings: warnings,
+    missingFields: analysis.missingFields,
+    quality: 'needs_review',
+    reviewStatus: 'needs_review',
+    extractionTrace: [],
   };
 }
 
@@ -286,10 +352,9 @@ export async function scrapeProduct(rawInput: string): Promise<ScrapeResult> {
     host = '';
   }
 
-  const blocked =
-    page.html.length < 10_000 ||
-    /captcha|punish|x5sec|verify you/i.test(page.html) ||
-    CHALLENGE_MARKERS.some((marker) => marker.test(page.html.slice(0, 20_000)));
+  const challengePage =
+    /captcha|punish|x5sec|verify you/i.test(page.html) || hasChallengeMarkers(page.html);
+  const blocked = challengePage && !hasProductSignal(extracted);
 
   if (blocked) {
     const blockedPage = blockedResult(input, page, host, awin);
@@ -308,16 +373,6 @@ export async function scrapeProduct(rawInput: string): Promise<ScrapeResult> {
       'That link opened a 404 / “item no longer available” page, not a product. Check the item link and try again.',
       404,
       'not_found'
-    );
-  }
-
-  // An expired/invalid shortlink can land on the AliExpress homepage — never
-  // import a storefront title as a product.
-  if (host.includes('aliexpress') && !isAliExpressItemUrl(page.finalUrl)) {
-    throw new ScrapeError(
-      'That AliExpress link did not resolve to an item page. Paste the product link (…/item/<id>.html) and try again.',
-      422,
-      'no_data'
     );
   }
 
@@ -346,12 +401,7 @@ export async function scrapeProduct(rawInput: string): Promise<ScrapeResult> {
     warnings.push('The page looks like a bot-check screen — only header metadata could be read.');
   }
 
-  if (
-    extracted.title === null &&
-    extracted.images.length === 0 &&
-    extracted.price === null &&
-    !extracted.description
-  ) {
+  if (!hasProductSignal(extracted)) {
     throw new ScrapeError(
       page.status !== 200
         ? `The store blocked the request (HTTP ${page.status}). Paste the details manually, or try the merchant page directly.`
@@ -382,12 +432,14 @@ export async function scrapeProduct(rawInput: string): Promise<ScrapeResult> {
     tags: [offerTagForScrape(host, merchant.network)],
   };
 
-  const partial =
-    extracted.title === null ||
-    extracted.price === null ||
-    extracted.images.length === 0 ||
-    extracted.rating === null ||
-    extracted.category === null;
+  const analysis = analyseExtraction(extracted);
+  const partial = analysis.missingFields.length > 0;
+  const sourceUrl =
+    canonicalSourceUrl(page.finalUrl) ??
+    canonicalSourceUrl(productUrl) ??
+    canonicalSourceUrl(input) ??
+    null;
+  const lastFetchedAt = new Date().toISOString();
 
   const result: ScrapeResult = {
     url: input,
@@ -412,6 +464,14 @@ export async function scrapeProduct(rawInput: string): Promise<ScrapeResult> {
     offer,
     warnings,
     partial,
+    sourceUrl,
+    lastFetchedAt,
+    fetchWarnings: warnings,
+    missingFields: analysis.missingFields,
+    quality: analysis.quality,
+    reviewStatus: analysis.reviewStatus,
+    extractionTrace: analysis.extractionTrace,
+
   };
 
   cache.set(input, { at: Date.now(), result });

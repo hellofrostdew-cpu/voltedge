@@ -33,6 +33,7 @@ import { parseVideoUrl } from '@/lib/video';
 import { Badge } from '@/components/ui/Badge';
 import { RatingStars } from '@/components/ui/RatingStars';
 import { ProductCard } from '@/components/catalog/ProductCard';
+import { getGuidesForProduct } from '@/lib/guides';
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
@@ -88,6 +89,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   const relatedProducts = (await getProductsByCategory(product.category))
     .filter((p) => p.id !== product.id)
     .slice(0, 4);
+  const relatedGuides = (await getGuidesForProduct(product.slug)).slice(0, 3);
 
   const breadcrumbItems: BreadcrumbItem[] = [
     { name: 'Home', path: '/' },
@@ -332,6 +334,35 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             </a>
           </div>
           <VideoEmbed url={product.videoUrl} title={product.name} poster={product.images[0]} />
+        </section>
+      )}
+
+      {/* Guides that recommend this product */}
+      {relatedGuides.length > 0 && (
+        <section className="pt-10 border-t border-slate-800/80">
+          <div className="mb-6">
+            <Badge variant="electric" className="mb-2">Buying Guidance</Badge>
+            <h2 className="text-2xl font-extrabold text-white">Guides for This Product</h2>
+            <p className="mt-1 text-sm text-slate-400">
+              Relevant buying checks and comparisons that reference this product.
+            </p>
+          </div>
+          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {relatedGuides.map((relatedGuide) => (
+              <li key={relatedGuide.slug}>
+                <Link
+                  href={`/guides/${relatedGuide.slug}`}
+                  className="block h-full rounded-2xl border border-slate-800 bg-slate-900/50 p-5 transition hover:border-sky-400/50"
+                >
+                  <p className="font-bold text-white">{relatedGuide.frontmatter.title}</p>
+                  <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                    {relatedGuide.frontmatter.excerpt}
+                  </p>
+                  <p className="mt-4 text-xs font-semibold text-sky-300">Read guide →</p>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
