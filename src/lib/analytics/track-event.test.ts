@@ -4,8 +4,11 @@ import {
   ANALYTICS_SCHEMA_VERSION,
   buildAffiliateClickPayload,
   createAnalyticsEvent,
+  resetAnalyticsConsentForTests,
+  resetAnalyticsDiagnostics,
   resetAnalyticsProvider,
   sanitizeSearchQuery,
+  setAnalyticsConsent,
   setAnalyticsProvider,
   trackEvent,
   trackEventOnce,
@@ -60,12 +63,15 @@ function affiliatePayload(overrides: Partial<AffiliateClickPayload> = {}): Affil
 
 beforeEach(() => {
   resetAnalyticsProvider();
+  resetAnalyticsConsentForTests();
+  resetAnalyticsDiagnostics();
   _resetAnalyticsOnceForTests();
   vi.unstubAllGlobals();
 });
 
 afterEach(() => {
   resetAnalyticsProvider();
+  resetAnalyticsConsentForTests();
   vi.unstubAllGlobals();
 });
 
@@ -204,11 +210,13 @@ describe('safe provider + no rendering impact', () => {
 
   it('uses no-op provider by default', () => {
     installDom();
+    setAnalyticsConsent('granted');
     expect(() => trackEvent('affiliate_click', affiliatePayload())).not.toThrow();
   });
 
   it('sends valid events to provider and no invalid events', () => {
     installDom();
+    setAnalyticsConsent('granted');
     const sent: AnalyticsEvent[] = [];
     setAnalyticsProvider({ name: 'test', send: (event) => { sent.push(event); } });
 
@@ -223,12 +231,14 @@ describe('safe provider + no rendering impact', () => {
 
   it('swallows synchronous provider failures', () => {
     installDom();
+    setAnalyticsConsent('granted');
     setAnalyticsProvider({ name: 'broken', send: () => { throw new Error('analytics down'); } });
     expect(() => trackEvent('affiliate_click', affiliatePayload())).not.toThrow();
   });
 
   it('swallows async provider rejections', async () => {
     installDom();
+    setAnalyticsConsent('granted');
     let rejected = false;
     setAnalyticsProvider({
       name: 'async-broken',
@@ -244,6 +254,7 @@ describe('safe provider + no rendering impact', () => {
 
   it('supports async provider send + safe rejection handling', async () => {
     installDom();
+    setAnalyticsConsent('granted');
     const received: AnalyticsEvent[] = [];
     setAnalyticsProvider({ name: 'async', send: async (event) => { received.push(event); } });
     trackEvent('affiliate_click', affiliatePayload());
@@ -255,6 +266,7 @@ describe('safe provider + no rendering impact', () => {
 describe('no double counting', () => {
   it('trackEventOnce emits once per key per session + in-memory', () => {
     installDom();
+    setAnalyticsConsent('granted');
     const sent: AnalyticsEvent[] = [];
     setAnalyticsProvider({ name: 'test', send: (event) => { sent.push(event); } });
 
@@ -285,6 +297,7 @@ describe('no double counting', () => {
 
   it('no-op provider + session storage failures do not throw', () => {
     installDom();
+    setAnalyticsConsent('granted');
     const windowWithStorage = globalThis.window as unknown as { sessionStorage: Storage };
     windowWithStorage.sessionStorage = {
       ...memoryStorage(),

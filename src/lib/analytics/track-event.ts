@@ -1,4 +1,5 @@
 import { getAnalyticsProvider } from './provider';
+import { isAnalyticsConsentGranted } from './consent';
 import {
   ANALYTICS_SCHEMA_VERSION,
   type AffiliateClickPayload,
@@ -54,7 +55,9 @@ export function sanitizeSearchQuery(raw: string): string {
   value = value
     .replace(EMAIL_RE, '[redacted-email]')
     .replace(PHONE_RE, '[redacted-phone]')
-    .replace(ADDRESS_RE, '[redacted-address]');
+    .replace(ADDRESS_RE, '[redacted-address]')
+    // Don’t retain query strings or fragments embedded in URLs.
+    .replace(/(^|\s)((?:https?:\/\/|\/)[^\s?#]+)[?#][^\s]*/gi, '$1$2');
   return truncate(value, MAX_QUERY_LENGTH);
 }
 
@@ -146,28 +149,64 @@ function currentPage(): AnalyticsEvent['page'] {
   };
 }
 
-function sanitizePayload<N extends AnalyticsEventName>(eventName: N, payload: AnalyticsEventPayloadMap[N]): AnalyticsEventPayloadMap[N] {
-  // Shallow-copy. Only fields already in event-specific payload types can be sent.
-  const copy = { ...payload } as AnalyticsEventPayloadMap[N];
+function pickKnownFields(source: unknown, keys: readonly string[]): Record<string, unknown> {
+  const input = source && typeof source === 'object' ? (source as Record<string, unknown>) : {};
+  const output: Record<string, unknown> = {};
+  for (const key of keys) {
+    if (Object.prototype.hasOwnProperty.call(input, key)) output[key] = input[key];
+  }
+  return output;
+}
 
+function sanitizePayload<N extends AnalyticsEventName>(eventName: N, payload: AnalyticsEventPayloadMap[N]): AnalyticsEventPayloadMap[N] {
+  // Construct event-specific payloads; no arbitrary rendered/extra fields are forwarded.
+  if (eventName === 'affiliate_click') {
+    return pickKnownFields(payload, [
+      'productSlug', 'productName', 'category', 'brand', 'offerStoreName', 'network', 'merchantHost',
+      'price', 'currency', 'originalPrice', 'inStock', 'placement', 'clickref', 'sourceGuideSlug',
+      'sourceProductSlug', 'sourcePageType', 'intent', 'region', 'locale',
+    ]) as unknown as AnalyticsEventPayloadMap[N];
+  }
+  if (eventName === 'product_view') {
+    return pickKnownFields(payload, [
+      'productSlug', 'productName', 'category', 'brand', 'source', 'placement', 'offerCount',
+      'hasInStockOffer', 'lowestInStockPrice', 'priceCheckedAt',
+    ]) as unknown as AnalyticsEventPayloadMap[N];
+  }
+  if (eventName === 'guide_view') {
+    return pickKnownFields(payload, ['guideSlug', 'source']) as unknown as AnalyticsEventPayloadMap[N];
+  }
   if (eventName === 'search_query') {
-    const search = copy as AnalyticsEventPayloadMap['search_query'];
+    const search = pickKnownFields(payload, [
+      'querySanitized', 'resultCount', 'selectedCategory', 'sort', 'sourcePage', 'locale',
+    ]) as unknown as AnalyticsEventPayloadMap['search_query'];
     search.querySanitized = sanitizeSearchQuery(search.querySanitized);
+    search.sourcePage = sanitizeDestinationPath(search.sourcePage);
+    return search as unknown as AnalyticsEventPayloadMap[N];
   }
   if (eventName === 'search_no_results') {
-    const search = copy as AnalyticsEventPayloadMap['search_no_results'];
+    const search = pickKnownFields(payload, [
+      'querySanitized', 'selectedCategory', 'sourcePage', 'locale',
+    ]) as unknown as AnalyticsEventPayloadMap['search_no_results'];
     search.querySanitized = sanitizeSearchQuery(search.querySanitized);
+    search.sourcePage = sanitizeDestinationPath(search.sourcePage);
+    return search as unknown as AnalyticsEventPayloadMap[N];
   }
   if (eventName === 'faq_open') {
-    const faq = copy as AnalyticsEventPayloadMap['faq_open'];
+    const faq = pickKnownFields(payload, [
+      'guideSlug', 'questionIdOrIndex', 'questionText', 'faqSource',
+    ]) as unknown as AnalyticsEventPayloadMap['faq_open'];
     faq.questionText = safeOptionalString(faq.questionText);
+    return faq as unknown as AnalyticsEventPayloadMap[N];
   }
   if (eventName === 'cta_click') {
-    const cta = copy as AnalyticsEventPayloadMap['cta_click'];
+    const cta = pickKnownFields(payload, [
+      'ctaName', 'ctaLocation', 'destinationPath', 'sourceProductSlug', 'sourceGuideSlug',
+    ]) as unknown as AnalyticsEventPayloadMap['cta_click'];
     cta.destinationPath = sanitizeDestinationPath(cta.destinationPath);
+    return cta as unknown as AnalyticsEventPayloadMap[N];
   }
-
-  return copy;
+  return pickKnownFields(payload, []) as unknown as AnalyticsEventPayloadMap[N];
 }
 
 function isNonEmptyString(value: unknown): value is string {
@@ -182,6 +221,21 @@ function isValidPrice(value: unknown): boolean {
   return value === undefined || (typeof value === 'number' && Number.isFinite(value) && value >= 0);
 }
 
+function containsPiiValue(value: string): boolean {
+  return EMAIL_RE.test(value) || PHONE_RE.test(value) || ADDRESS_RE.test(value);
+}
+
+function containsPiiValues(value: unknown, seen = new WeakSet<object>()): boolean {
+  if (typeof value === 'string') return containsPiiValue(value);
+  if (!value || typeof value !== 'object') return false;
+  if (seen.has(value)) return false;
+  seen.add(value);
+  for (const child of Object.values(value)) {
+    if (containsPiiValues(child, seen)) return true;
+  }
+  return false;
+}
+
 function containsPiiKeys(value: unknown, seen = new WeakSet<object>()): boolean {
   if (!value || typeof value !== 'object') return false;
   if (seen.has(value)) return false;
@@ -194,14 +248,21 @@ function containsPiiKeys(value: unknown, seen = new WeakSet<object>()): boolean 
 }
 
 /** Runtime guard for all rendered + test events. Returns false; never throws. */
-export function validateAnalyticsEvent(event: AnalyticsEvent): boolean {
+export function validateAnalyticsEvent(event: AnalyticsEvent, checkPiiValues = true): boolean {
   try {
     if (event.schemaVersion !== ANALYTICS_SCHEMA_VERSION) return false;
-    if (!isNonEmptyString(event.eventId) || !isNonEmptyString(event.eventName)) return false;
+    if (!isNonEmptyString(event.eventName)) return false;
+    if (typeof event.eventId !== 'string' || !/^[A-Za-z0-9_-]{8,120}$/.test(event.eventId)) return false;
     if (!isNonEmptyString(event.eventTime) || Number.isNaN(Date.parse(event.eventTime))) return false;
     if (!event.page || !isNonEmptyString(event.page.path)) return false;
     if (!isNonEmptyString(event.page.locale) || event.page.currency !== 'USD') return false;
     if (containsPiiKeys(event)) return false;
+    if (
+      checkPiiValues &&
+      (containsPiiValues(event.payload) ||
+        containsPiiValues(event.page) ||
+        containsPiiValues(event.source ?? {}))
+    ) return false;
 
     switch (event.eventName) {
       case 'affiliate_click': {
@@ -289,6 +350,28 @@ export function createAnalyticsEvent<N extends AnalyticsEventName>(
   } as unknown as AnalyticsEvent;
 }
 
+/** Server-side re-sanitization. Renders nothing; invalid events are separately rejected. */
+export function sanitizeAnalyticsEvent(event: AnalyticsEvent): AnalyticsEvent {
+  return {
+    schemaVersion: event.schemaVersion,
+    eventId: event.eventId,
+    eventName: event.eventName,
+    eventTime: event.eventTime,
+    page: {
+      path: sanitizeDestinationPath(event.page.path) || '/',
+      title: safeOptionalString(event.page.title),
+      referrerHost: safeOptionalString(event.page.referrerHost)?.split('?')[0]?.split('#')[0],
+      canonicalPath: event.page.canonicalPath ? sanitizeDestinationPath(event.page.canonicalPath) : undefined,
+      locale: truncate(event.page.locale || 'en'),
+      region: safeOptionalString(event.page.region),
+      currency: 'USD',
+      viewport: event.page.viewport,
+    },
+    source: safeSource(event.source),
+    payload: sanitizePayload(event.eventName, event.payload),
+  } as AnalyticsEvent;
+}
+
 function inferSource(payload: AnalyticsEventPayloadMap[AnalyticsEventName], source?: AnalyticsSourceContext): AnalyticsSourceContext | undefined {
   const candidate = payload as Partial<AnalyticsSourceContext & AffiliateClickPayload & CtaClickPayload>;
   return safeSource({
@@ -300,24 +383,110 @@ function inferSource(payload: AnalyticsEventPayloadMap[AnalyticsEventName], sour
   });
 }
 
+export interface AnalyticsDiagnosticSnapshot {
+  attempts: number;
+  ssrNoop: number;
+  invalidPayload: number;
+  droppedConsent: number;
+  droppedDisabled: number;
+  handedToProvider: number;
+  providerErrors: number;
+}
+
+let diagnosticCounts: AnalyticsDiagnosticSnapshot = {
+  attempts: 0,
+  ssrNoop: 0,
+  invalidPayload: 0,
+  droppedConsent: 0,
+  droppedDisabled: 0,
+  handedToProvider: 0,
+  providerErrors: 0,
+};
+
+export function getAnalyticsDiagnostics(): Readonly<AnalyticsDiagnosticSnapshot> {
+  return { ...diagnosticCounts };
+}
+
+export function resetAnalyticsDiagnostics(): void {
+  diagnosticCounts = {
+    attempts: 0,
+    ssrNoop: 0,
+    invalidPayload: 0,
+    droppedConsent: 0,
+    droppedDisabled: 0,
+    handedToProvider: 0,
+    providerErrors: 0,
+  };
+}
+
+export function canTrackAnalytics(): boolean {
+  return typeof window !== 'undefined' && isAnalyticsConsentGranted() && getAnalyticsProvider().name !== 'noop';
+}
+
+interface TrackEventResult {
+  handedToProvider: boolean;
+  providerResult?: Promise<void>;
+}
+
+function providerFailure(): void {
+  diagnosticCounts.providerErrors += 1;
+}
+
+function trackEventInternal<N extends AnalyticsEventName>(
+  eventName: N,
+  payload: AnalyticsEventPayloadMap[N],
+  source?: AnalyticsSourceContext
+): TrackEventResult {
+  diagnosticCounts.attempts += 1;
+  try {
+    if (typeof window === 'undefined') {
+      diagnosticCounts.ssrNoop += 1;
+      return { handedToProvider: false };
+    }
+
+    const event = createAnalyticsEvent(eventName, payload, inferSource(payload as AnalyticsEventPayloadMap[AnalyticsEventName], source));
+    if (!validateAnalyticsEvent(event)) {
+      diagnosticCounts.invalidPayload += 1;
+      return { handedToProvider: false };
+    }
+
+    if (!isAnalyticsConsentGranted()) {
+      diagnosticCounts.droppedConsent += 1;
+      return { handedToProvider: false };
+    }
+
+    const provider = getAnalyticsProvider();
+    if (provider.name === 'noop') {
+      diagnosticCounts.droppedDisabled += 1;
+      return { handedToProvider: false };
+    }
+
+    const result = provider.send(event);
+    diagnosticCounts.handedToProvider += 1;
+    if (result && typeof (result as Promise<void>).catch === 'function') {
+      return { handedToProvider: true, providerResult: result as Promise<void> };
+    }
+    return { handedToProvider: true };
+  } catch {
+    providerFailure();
+    // Tracking is never allowed to affect rendering, navigation, or clicks.
+    return { handedToProvider: false };
+  }
+}
+
 /** Fire-and-forget. No analytics/provider/rendering error can propagate to the user. */
 export function trackEvent<N extends AnalyticsEventName>(
   eventName: N,
   payload: AnalyticsEventPayloadMap[N],
   source?: AnalyticsSourceContext
 ): void {
-  try {
-    if (typeof window === 'undefined') return;
-
-    const event = createAnalyticsEvent(eventName, payload, inferSource(payload as AnalyticsEventPayloadMap[AnalyticsEventName], source));
-    if (!validateAnalyticsEvent(event)) return;
-
-    const result = getAnalyticsProvider().send(event);
-    if (result && typeof (result as Promise<void>).catch === 'function') {
-      void (result as Promise<void>).catch(() => undefined);
+  const result = trackEventInternal(eventName, payload, source);
+  if (result.providerResult) {
+    try {
+      void Promise.resolve(result.providerResult).catch(providerFailure);
+    } catch {
+      providerFailure(); // provider promise chaining can never affect rendered output
     }
-  } catch {
-    // Tracking is never allowed to affect rendering, navigation, or clicks.
   }
 }
 
@@ -332,6 +501,7 @@ export function trackEventOnce<N extends AnalyticsEventName>(
 ): void {
   try {
     if (typeof window === 'undefined') return;
+    if (!canTrackAnalytics()) return; // don’t mark unsent events; no replay/backfill
     const storageKey = `ve_analytics_once_${key}`;
     if (emittedOnce.has(key)) return;
 
@@ -346,8 +516,34 @@ export function trackEventOnce<N extends AnalyticsEventName>(
       return;
     }
 
-    trackEvent(eventName, payload, source);
+    const result = trackEventInternal(eventName, payload, source);
+    if (!result.handedToProvider) return;
+
+    // Hold in-flight dedup to prevent duplicates; persist session dedup only
+    // after provider success. Failed events aren’t marked; no automatic retry.
     emittedOnce.add(key);
+    if (result.providerResult) {
+      try {
+        void Promise.resolve(result.providerResult)
+          .then(() => {
+            try {
+              window.sessionStorage.setItem(storageKey, '1');
+            } catch {
+              /* memory dedup still applies */
+            }
+          })
+          .catch(() => {
+            emittedOnce.delete(key);
+            providerFailure();
+            // No automatic retry; no rendered output/provider error propagation.
+          });
+      } catch {
+        emittedOnce.delete(key);
+        providerFailure();
+      }
+      return;
+    }
+
     try {
       window.sessionStorage.setItem(storageKey, '1');
     } catch {
