@@ -1,0 +1,11 @@
+# Isolated TEST collector. Never bind this Worker to a production dataset.
+# Secret (set out-of-band, never committed):
+#   npx wrangler secret put ANALYTICS_INGEST_TOKEN
+name = "voltedge-analytics-ingest-test"
+main = "src/index.ts"
+compatibility_date = "2024-09-23"
+compatibility_flags = ["nodejs_compat"]
+
+[[analytics_engine_datasets]]
+binding = "ANALYTICS"
+dataset = "voltedge_test"
