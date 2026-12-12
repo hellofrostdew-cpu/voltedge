@@ -9,3 +9,14 @@ compatibility_flags = ["nodejs_compat"]
 [[analytics_engine_datasets]]
 binding = "ANALYTICS"
 dataset = "voltedge_test"
+
+# Production environment: separate Worker + separate dataset. Never point this at
+# `voltedge_test`, and never reuse the test ingest secret.
+#   npx wrangler deploy --env production
+#   npx wrangler secret put ANALYTICS_INGEST_TOKEN --env production
+[env.production]
+name = "voltedge-analytics-ingest-prod"
+
+[[env.production.analytics_engine_datasets]]
+binding = "ANALYTICS"
+dataset = "voltedge_prod"
