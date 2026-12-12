@@ -11,6 +11,7 @@ import { getSiteUrl } from '@/lib/site-url';
 import { DEFAULT_LOCALE, LOCALE_DIRECTION } from '@/lib/i18n/config';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { CloudflareAnalytics } from '@/components/analytics/CloudflareAnalytics';
+import { ConsentBanner } from '@/components/analytics/ConsentBanner';
 import { buildOrganizationSchema, buildWebsiteSchema } from '@/lib/structured-data';
 
 const inter = Inter({
@@ -70,6 +71,7 @@ export default async function RootLayout({
           <Header />
           <main className="flex-1">{children}</main>
           <Footer categories={config.categories} />
+          <ConsentBanner />
         </SiteConfigProvider>
       </body>
     </html>

@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { Zap, ShieldAlert, ExternalLink, Lock } from 'lucide-react';
 import { CategoryInfo } from '@/types/product';
+import { AnalyticsSettingsLink } from '@/components/analytics/AnalyticsSettingsLink';
 
 export function Footer({ categories }: { categories: CategoryInfo[] }) {
   return (
@@ -94,6 +95,9 @@ export function Footer({ categories }: { categories: CategoryInfo[] }) {
                 <Link href="/legal/terms" className="hover:text-sky-400 transition">
                   Terms of Service
                 </Link>
+              </li>
+              <li>
+                <AnalyticsSettingsLink />
               </li>
             </ul>
           </div>
