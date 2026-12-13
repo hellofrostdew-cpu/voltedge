@@ -136,6 +136,62 @@ ORDER BY eventName;
 `voltedge_prod` is created automatically on the first write. Ingestion can lag
 60–180 seconds; an empty result immediately after the first event is normal.
 
+### Admin dashboard (`/admin/analytics`)
+
+The dashboard reads the same dataset through the SQL API and needs its own
+read-only token — never reuse `ANALYTICS_INGEST_TOKEN` or a Wrangler OAuth token.
+
+1. Cloudflare dashboard → **My Profile → API Tokens → Create Token → Custom token**.
+   - Permission: **Account → Account Analytics → Read**.
+   - Account resources: include the VoltEdge account.
+2. Add these to the `voltedge` Pages project (**Production** and **Preview**):
+   - `CLOUDFLARE_ACCOUNT_ID` — plain text, the 32-character account ID.
+   - `CLOUDFLARE_ANALYTICS_API_TOKEN` — secret, the token from step 1.
+   - `CLOUDFLARE_ANALYTICS_DATASET` — optional, defaults to `voltedge_prod`.
+3. Redeploy: environment variables are applied per deployment.
+4. Sign in to `/admin` and open **Analytics** in the sidebar.
+
+Notes:
+
+- The token is read only by `src/lib/analytics/engine-query.ts` in server/edge
+  code. It is never returned to the browser; the client only calls the
+  session-authenticated `/api/admin/analytics` route.
+- SQL is built from fixed templates + a validated dataset name + one of
+  `24h` / `7d` / `30d`. No request input is interpolated.
+- Snapshots are cached for 60 seconds per isolate; **Refresh** bypasses the
+  cache. Range switches and refreshes require an admin session.
+- With no token configured, the page shows setup instructions instead of an
+  error.
+- `502` = token rejected or provider error; `504` = the 4-second SQL timeout.
+  Check `npx wrangler pages deployment tail --project-name voltedge` for
+  `[admin-analytics]` logs.
+- For local development, set the two required variables in `.env.local`.
+
+### Querying without a separate API token
+
+If Wrangler is logged in (`npx wrangler whoami`), its local OAuth token can call
+the same SQL API, so no `Account Analytics Read` token is needed for ad-hoc
+checks. The credential path is printed by `wrangler whoami`; on macOS it is
+`~/Library/Preferences/.wrangler/config/default.toml`.
+
+```bash
+ACCOUNT_ID=b098edcb4a8a44e1025064e27c100675   # from `npx wrangler whoami`
+TOKEN=$(grep -m1 '^oauth_token' "$HOME/Library/Preferences/.wrangler/config/default.toml" \
+  | sed -E 's/^oauth_token[[:space:]]*=[[:space:]]*"?([^"]*)"?.*/\1/')
+
+curl -sS "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/analytics_engine/sql" \
+  -H "Authorization: Bearer $TOKEN" \
+  --data-binary "SELECT blob1 AS eventName, sum(_sample_interval) AS events,
+                 count(DISTINCT blob2) AS uniqueIds, max(timestamp) AS lastSeen
+                 FROM voltedge_prod
+                 WHERE timestamp >= NOW() - INTERVAL '1' DAY
+                 GROUP BY eventName ORDER BY events DESC"
+```
+
+This token expires with the Wrangler session; re-run `npx wrangler login` if the
+API returns `401`/`403`. For automation, create a dedicated
+`Account Analytics Read` API token instead of reading the Wrangler file.
+
 Schema: 20 blobs + 14 doubles + 1 index. `double1` is `schemaVersion` (must be
 `1`); `blob2` is the random `eventId`; `blob1` is the event name.
 

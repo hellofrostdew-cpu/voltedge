@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   Lock,
   ExternalLink,
+  BarChart3,
 } from 'lucide-react';
 import { readProducts } from '@/lib/store/products';
 import { getSiteConfig } from '@/lib/store/site-config';
@@ -119,6 +120,22 @@ export default async function AdminDashboardPage() {
         </Panel>
 
         <div className="space-y-6">
+          <Panel className="p-5">
+            <h2 className="mb-2 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-200">
+              <BarChart3 className="h-4 w-4 text-sky-400" /> Analytics
+            </h2>
+            <p className="text-[11px] leading-relaxed text-slate-400">
+              Product views, affiliate clicks and search terms from Cloudflare Analytics Engine, in
+              one consent-gated dashboard.
+            </p>
+            <Link
+              href="/admin/analytics"
+              className="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-sky-400 hover:underline"
+            >
+              Open analytics <ArrowRight className="h-3 w-3" />
+            </Link>
+          </Panel>
+
           <Panel className="p-5">
             <h2 className="mb-3 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-200">
               <BookOpen className="h-4 w-4 text-purple-400" /> Guides

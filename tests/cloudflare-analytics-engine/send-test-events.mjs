@@ -5,7 +5,7 @@
  * No production inference; no rendered output; no extras; no retries.
  *
  * Usage:
- *   ANALYTICS_TEST_URL=https://voltedge-analytics-engine-test.pages.dev \
+ *   ANALYTICS_TEST_URL=https://voltedge-analytics-test.pages.dev \
  *   ANALYTICS_TEST_CONFIRM=voltedge_test \
  *   node tests/cloudflare-analytics-engine/send-test-events.mjs
  */

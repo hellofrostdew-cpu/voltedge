@@ -51,10 +51,25 @@ Rendered activation would require verified consent + privacy + legal before prod
 ## 3. Send one synthetic event per approved eventName — test dataset only
 
 ```bash
-ANALYTICS_TEST_URL=https://voltedge-analytics-engine-test.pages.dev \
+ANALYTICS_TEST_URL=https://voltedge-analytics-test.pages.dev \
 ANALYTICS_TEST_CONFIRM=voltedge_test \
 node tests/cloudflare-analytics-engine/send-test-events.mjs
 ```
+
+A `204` only means the Pages function accepted the event. It does **not** prove a
+write: the route also returns `204` when no provider is configured
+(`droppedNoProvider`). Confirm the row in `voltedge_test` before calling the run
+successful:
+
+```bash
+# Stream the test Worker while the script runs; no request = not forwarded.
+npx wrangler tail voltedge-analytics-ingest-test
+```
+
+Pages environment variables are applied **per deployment**: after changing
+`ANALYTICS_UPSTREAM_URL` / `ANALYTICS_UPSTREAM_TOKEN` on
+`voltedge-analytics-test`, trigger a new deployment, otherwise the live
+deployment keeps returning `204` and drops the events.
 
 The runner rejects production + known production URL; requires `ANALYTICS_TEST_CONFIRM=voltedge_test`.
 It sends **no retry**. Events are synthetic + non-PII + test-only.
