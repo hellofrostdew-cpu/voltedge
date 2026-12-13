@@ -1,7 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { AnalyticsView } from './AnalyticsDashboard';
+import { AnalyticsView, percentChange, plural } from './AnalyticsDashboard';
 import { emptyAnalyticsSnapshot } from '@/lib/analytics/engine-query';
 import type { AnalyticsSnapshot } from '@/lib/analytics/engine-types';
 
@@ -19,6 +19,16 @@ function snapshot(overrides: Partial<AnalyticsSnapshot> = {}): AnalyticsSnapshot
       noResultSearches: 1,
     },
     lastEventAt: '2026-12-13T19:26:45.000Z',
+    previousTotals: {
+      events: 10,
+      uniqueEventIds: 10,
+      affiliateClicks: 2,
+      productViews: 10,
+      guideViews: 1,
+      ctaClicks: 1,
+      searchQueries: 0,
+      noResultSearches: 0,
+    },
     byEvent: [
       { eventName: 'product_view', count: 8, lastSeen: '2026-12-13T19:26:20.000Z' },
       { eventName: 'affiliate_click', count: 2, lastSeen: '2026-12-13T19:26:45.000Z' },
@@ -136,5 +146,84 @@ describe('AnalyticsView', () => {
     expect(html).toContain('7 days');
     expect(html).toContain('30 days');
     expect(html).toContain('aria-pressed="true"');
+  });
+
+  it('uses singular nouns for counts of one', () => {
+    const html = render({
+      data: snapshot({
+        topProducts: [
+          {
+            productSlug: 'ugreen-160w',
+            views: 1,
+            clicks: 1,
+            lastSeen: '2026-12-13T19:26:20.000Z',
+          },
+        ],
+      }),
+    });
+
+    expect(html).toContain('1 view');
+    expect(html).toContain('1 click');
+    expect(html).not.toContain('1 views');
+    expect(html).not.toContain('1 clicks');
+  });
+
+  it('renders the period-over-period delta badges on the KPIs', () => {
+    const html = render();
+
+    // events 12 vs 10 => +20%; product views 8 vs 10 => -20%.
+    expect(html).toContain('+20%');
+    expect(html).toContain('-20%');
+    expect(html).toContain('vs previous 24 hours');
+  });
+
+  it('shows a dash when there is no previous window', () => {
+    const html = render({ data: snapshot({ previousTotals: null }) });
+
+    expect(html).toContain('No previous 24 hours window to compare');
+    expect(html).toContain('—');
+  });
+
+  it('shows the export button enabled when rows exist', () => {
+    const html = render();
+
+    expect(html).toContain('Export CSV');
+    expect(html).not.toContain('disabled=""');
+  });
+
+  it('disables the export button when there is nothing to export', () => {
+    const html = render({ data: emptyAnalyticsSnapshot('24h', true) });
+
+    expect(html).toContain('Export CSV');
+    expect(html).toContain('No rows to export in this window');
+    expect(html).toContain('disabled=""');
+  });
+});
+
+describe('plural', () => {
+  it('switches between singular and plural forms', () => {
+    expect(plural(0, 'view')).toBe('0 views');
+    expect(plural(1, 'view')).toBe('1 view');
+    expect(plural(2, 'view')).toBe('2 views');
+    expect(plural(1, 'search', 'searches')).toBe('1 search');
+    expect(plural(4, 'search', 'searches')).toBe('4 searches');
+  });
+});
+
+describe('percentChange', () => {
+  it('returns rounded percentage change', () => {
+    expect(percentChange(12, 10)).toBe(20);
+    expect(percentChange(8, 10)).toBe(-20);
+    expect(percentChange(5, 5)).toBe(0);
+  });
+
+  it('returns null when the baseline is zero or missing', () => {
+    expect(percentChange(10, 0)).toBeNull();
+    expect(percentChange(10, null)).toBeNull();
+    expect(percentChange(10, undefined)).toBeNull();
+  });
+
+  it('returns -100 when traffic drops to zero', () => {
+    expect(percentChange(0, 10)).toBe(-100);
   });
 });

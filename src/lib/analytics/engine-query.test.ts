@@ -66,8 +66,17 @@ const GUIDE_ROWS = [
   { path: '/guides/best-100w-macbook-charger', views: '1', lastSeen: '2026-12-13 19:23:52' },
 ];
 
+const PREVIOUS_TOTALS_ROWS = [
+  { eventName: 'product_view', events: '5', uniqueEventIds: '5', lastSeen: '2026-12-12 18:00:00' },
+  { eventName: 'affiliate_click', events: '1', uniqueEventIds: '1', lastSeen: '2026-12-12 17:00:00' },
+  { eventName: 'guide_view', events: '2', uniqueEventIds: '2', lastSeen: '2026-12-12 16:00:00' },
+  { eventName: 'cta_click', events: '1', uniqueEventIds: '1', lastSeen: '2026-12-12 15:00:00' },
+];
+
 function rowsFor(sql: string): unknown[] {
-  if (sql.includes('GROUP BY eventName')) return TOTALS_ROWS;
+  if (sql.includes('GROUP BY eventName')) {
+    return sql.includes('timestamp < NOW()') ? PREVIOUS_TOTALS_ROWS : TOTALS_ROWS;
+  }
   if (sql.includes('toStartOfInterval')) return TIMELINE_ROWS;
   if (sql.includes("blob1 = 'affiliate_click'")) return AFFILIATE_ROWS;
   if (sql.includes("blob1 = 'product_view'")) return PRODUCT_ROWS;
@@ -121,11 +130,14 @@ describe('analytics range + query builder', () => {
 
     expect(queries.totals).toContain('FROM voltedge_prod');
     expect(queries.totals).toContain("INTERVAL '24' HOUR");
+    expect(queries.previousTotals).toContain("INTERVAL '48' HOUR");
+    expect(queries.previousTotals).toContain("timestamp < NOW() - INTERVAL '24' HOUR");
     expect(queries.timeline).toContain("INTERVAL '1' HOUR");
     expect(queries.affiliateClicks).toContain("blob1 = 'affiliate_click'");
 
     const daily = buildAnalyticsQueries('voltedge_prod', '7d');
     expect(daily.totals).toContain("INTERVAL '7' DAY");
+    expect(daily.previousTotals).toContain("INTERVAL '14' DAY");
     expect(daily.timeline).toContain("INTERVAL '1' DAY");
 
     for (const sql of Object.values(queries)) {
@@ -172,6 +184,17 @@ describe('getAnalyticsSnapshot', () => {
     });
     expect(snapshot.lastEventAt).toBe('2026-12-13T19:26:45.000Z');
 
+    expect(snapshot.previousTotals).toEqual({
+      events: 9,
+      uniqueEventIds: 9,
+      affiliateClicks: 1,
+      productViews: 5,
+      guideViews: 2,
+      ctaClicks: 1,
+      searchQueries: 0,
+      noResultSearches: 0,
+    });
+
     expect(snapshot.timeline).toEqual([
       { bucket: '2026-12-13T00:00:00.000Z', count: 4 },
       { bucket: '2026-12-13T19:00:00.000Z', count: 8 },
@@ -198,7 +221,7 @@ describe('getAnalyticsSnapshot', () => {
       views: 1,
     });
 
-    expect(fetchMock).toHaveBeenCalledTimes(6);
+    expect(fetchMock).toHaveBeenCalledTimes(7);
     const headers = (fetchMock.mock.calls[0][1] as RequestInit).headers as Record<string, string>;
     expect(headers.Authorization).toBe(`Bearer ${TOKEN}`);
     expect((fetchMock.mock.calls[0][1] as RequestInit).body).toContain('FROM voltedge_prod');
@@ -215,6 +238,17 @@ describe('getAnalyticsSnapshot', () => {
     expect(snapshot.partial).toBe(true);
     expect(snapshot.affiliateClicks).toEqual([]);
     expect(snapshot.totals.affiliateClicks).toBe(2);
+  });
+
+  it('drops the comparison window when only previousTotals fails', async () => {
+    installFetch({ match: 'timestamp < NOW()', status: 500 });
+
+    const snapshot = await getAnalyticsSnapshot('24h');
+
+    expect(snapshot.partial).toBe(true);
+    expect(snapshot.previousTotals).toBeNull();
+    expect(snapshot.totals.events).toBe(12);
+    expect(snapshot.affiliateClicks).toHaveLength(1);
   });
 
   it('surfaces an auth failure without echoing the provider response', async () => {
@@ -238,9 +272,9 @@ describe('getAnalyticsSnapshot', () => {
 
     await getAnalyticsSnapshot('24h');
     await getAnalyticsSnapshot('24h');
-    expect(fetchMock).toHaveBeenCalledTimes(6);
+    expect(fetchMock).toHaveBeenCalledTimes(7);
 
     await getAnalyticsSnapshot('24h', { refresh: true });
-    expect(fetchMock).toHaveBeenCalledTimes(12);
+    expect(fetchMock).toHaveBeenCalledTimes(14);
   });
 });

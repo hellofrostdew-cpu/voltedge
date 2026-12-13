@@ -7,6 +7,7 @@ import {
   ArrowUpRight,
   BarChart3,
   BookOpen,
+  Download,
   Eye,
   MousePointerClick,
   RefreshCw,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Banner, Button, PageHeader, Panel, StatCard, adminFetch } from '@/components/admin/ui';
+import { analyticsCsvFilename, buildAnalyticsCsv, hasExportableRows } from '@/lib/analytics/csv';
 import {
   ANALYTICS_RANGES,
   DEFAULT_ANALYTICS_RANGE,
@@ -33,6 +35,27 @@ const numberFormat = new Intl.NumberFormat('en-US');
 
 function formatNumber(value: number): string {
   return numberFormat.format(Math.max(0, Math.round(value)));
+}
+
+/** `0 views`, `1 view`, `5 views`. */
+export function plural(
+  count: number,
+  singular: string,
+  pluralForm: string = `${singular}s`
+): string {
+  return `${formatNumber(count)} ${count === 1 ? singular : pluralForm}`;
+}
+
+/**
+ * Rounded percentage change vs the previous window.
+ * Returns null when there is no comparable baseline (previous = 0).
+ */
+export function percentChange(
+  current: number,
+  previous: number | null | undefined
+): number | null {
+  if (previous === null || previous === undefined || previous === 0) return null;
+  return Math.round(((current - previous) / previous) * 100);
 }
 
 function formatDateTime(value: string | null): string {
@@ -150,6 +173,8 @@ export interface AnalyticsViewProps {
   range: AnalyticsRange;
   onRangeChange?: (range: AnalyticsRange) => void;
   onRefresh?: () => void;
+  onExport?: () => void;
+  canExport?: boolean;
 }
 
 export function AnalyticsView({
@@ -159,12 +184,24 @@ export function AnalyticsView({
   range,
   onRangeChange,
   onRefresh,
+  onExport,
+  canExport,
 }: AnalyticsViewProps) {
   const configured = data?.configured === true;
   const totals = data?.totals;
+  const previous = data?.previousTotals ?? null;
   const timeline = data?.timeline ?? [];
   const maxTimeline = Math.max(1, ...timeline.map((point) => point.count));
   const maxEvent = Math.max(1, ...(data?.byEvent.map((row) => row.count) ?? [1]));
+
+  const comparisonTitle = (label: string, previousValue: number | undefined): string => {
+    if (!previous || previousValue === undefined) {
+      return `No previous ${RANGE_LABELS[range]} window to compare`;
+    }
+    return `${label} vs previous ${RANGE_LABELS[range]} (${formatNumber(previousValue)})`;
+  };
+
+  const exportEnabled = canExport ?? (data ? hasExportableRows(data) : false);
 
   return (
     <div className="space-y-8">
@@ -195,6 +232,19 @@ export function AnalyticsView({
                 </button>
               ))}
             </div>
+            <Button
+              variant="secondary"
+              onClick={onExport}
+              disabled={!exportEnabled}
+              title={
+                exportEnabled
+                  ? 'Download the current snapshot as CSV'
+                  : 'No rows to export in this window'
+              }
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export CSV
+            </Button>
             <Button variant="secondary" loading={loading} onClick={onRefresh}>
               {!loading && <RefreshCw className="h-3.5 w-3.5" />}
               Refresh
@@ -231,26 +281,42 @@ export function AnalyticsView({
               value={formatNumber(totals.events)}
               hint={`${formatNumber(totals.uniqueEventIds)} unique event IDs`}
               tone="sky"
+              delta={{
+                change: percentChange(totals.events, previous?.events),
+                title: comparisonTitle('Total events', previous?.events),
+              }}
             />
             <StatCard
               label="Affiliate clicks"
               value={formatNumber(totals.affiliateClicks)}
               hint={data.lastEventAt ? `Last event ${formatDateTime(data.lastEventAt)}` : 'No events yet'}
               tone="emerald"
+              delta={{
+                change: percentChange(totals.affiliateClicks, previous?.affiliateClicks),
+                title: comparisonTitle('Affiliate clicks', previous?.affiliateClicks),
+              }}
             />
             <StatCard
               label="Product views"
               value={formatNumber(totals.productViews)}
-              hint={`${formatNumber(totals.ctaClicks)} CTA clicks`}
+              hint={plural(totals.ctaClicks, 'CTA click')}
               tone="violet"
+              delta={{
+                change: percentChange(totals.productViews, previous?.productViews),
+                title: comparisonTitle('Product views', previous?.productViews),
+              }}
             />
             <StatCard
               label="Guide views"
               value={formatNumber(totals.guideViews)}
-              hint={`${formatNumber(totals.searchQueries)} searches · ${formatNumber(
+              hint={`${plural(totals.searchQueries, 'search', 'searches')} · ${formatNumber(
                 totals.noResultSearches
               )} empty`}
               tone="sky"
+              delta={{
+                change: percentChange(totals.guideViews, previous?.guideViews),
+                title: comparisonTitle('Guide views', previous?.guideViews),
+              }}
             />
           </div>
 
@@ -337,7 +403,7 @@ export function AnalyticsView({
                 icon={<MousePointerClick className="h-4 w-4 text-emerald-400" />}
                 aside={
                   <span className="text-[10px] text-slate-500">
-                    {formatNumber(data.affiliateClicks.length)} destinations
+                    {plural(data.affiliateClicks.length, 'destination')}
                   </span>
                 }
               >
@@ -502,10 +568,10 @@ export function AnalyticsView({
                       </div>
                       <div className="shrink-0 text-right">
                         <p className="text-[11px] font-extrabold text-sky-300">
-                          {formatNumber(row.views)} views
+                          {plural(row.views, 'view')}
                         </p>
                         <p className="text-[10px] text-slate-500">
-                          {formatNumber(row.clicks)} clicks
+                          {plural(row.clicks, 'click')}
                         </p>
                       </div>
                     </li>
@@ -537,7 +603,7 @@ export function AnalyticsView({
                         </span>
                       </div>
                       <span className="shrink-0 text-[11px] font-extrabold text-emerald-300">
-                        {formatNumber(row.views)} views
+                        {plural(row.views, 'view')}
                       </span>
                     </li>
                   ))}
@@ -593,6 +659,25 @@ export function AnalyticsDashboard({ initial, initialError }: AnalyticsDashboard
     void load(range, true);
   }, [load, range]);
 
+  const handleExport = useCallback(() => {
+    if (!data || !hasExportableRows(data)) return;
+
+    const csv = buildAnalyticsCsv(data);
+    const filename = analyticsCsvFilename(data.range, data.generatedAt);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.rel = 'noopener';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+
+    URL.revokeObjectURL(url);
+  }, [data]);
+
   return (
     <AnalyticsView
       data={data}
@@ -601,6 +686,8 @@ export function AnalyticsDashboard({ initial, initialError }: AnalyticsDashboard
       range={range}
       onRangeChange={handleRangeChange}
       onRefresh={handleRefresh}
+      onExport={handleExport}
+      canExport={data ? hasExportableRows(data) : false}
     />
   );
 }

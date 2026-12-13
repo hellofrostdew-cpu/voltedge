@@ -31,15 +31,21 @@ const DATASET_RE = /^[a-z][a-z0-9_]{0,63}$/;
 
 const RANGE_WINDOW: Record<
   AnalyticsRange,
-  { amount: number; unit: 'HOUR' | 'DAY'; bucketUnit: 'HOUR' | 'DAY' }
+  {
+    amount: number;
+    unit: 'HOUR' | 'DAY';
+    bucketUnit: 'HOUR' | 'DAY';
+    previous: { start: number; end: number };
+  }
 > = {
-  '24h': { amount: 24, unit: 'HOUR', bucketUnit: 'HOUR' },
-  '7d': { amount: 7, unit: 'DAY', bucketUnit: 'DAY' },
-  '30d': { amount: 30, unit: 'DAY', bucketUnit: 'DAY' },
+  '24h': { amount: 24, unit: 'HOUR', bucketUnit: 'HOUR', previous: { start: 48, end: 24 } },
+  '7d': { amount: 7, unit: 'DAY', bucketUnit: 'DAY', previous: { start: 14, end: 7 } },
+  '30d': { amount: 30, unit: 'DAY', bucketUnit: 'DAY', previous: { start: 60, end: 30 } },
 };
 
 export type AnalyticsQueryKey =
   | 'totals'
+  | 'previousTotals'
   | 'timeline'
   | 'affiliateClicks'
   | 'productViews'
@@ -54,8 +60,9 @@ export function buildAnalyticsQueries(
     throw new AnalyticsQueryError('not_configured', 'Invalid analytics dataset name.');
   }
 
-  const { amount, unit, bucketUnit } = RANGE_WINDOW[range];
+  const { amount, unit, bucketUnit, previous } = RANGE_WINDOW[range];
   const window = `timestamp >= NOW() - INTERVAL '${amount}' ${unit}`;
+  const previousWindow = `timestamp >= NOW() - INTERVAL '${previous.start}' ${unit} AND timestamp < NOW() - INTERVAL '${previous.end}' ${unit}`;
 
   return {
     totals: `SELECT blob1 AS eventName,
@@ -64,6 +71,15 @@ export function buildAnalyticsQueries(
        max(timestamp) AS lastSeen
 FROM ${dataset}
 WHERE ${window}
+GROUP BY eventName
+ORDER BY events DESC`,
+
+    previousTotals: `SELECT blob1 AS eventName,
+       sum(_sample_interval) AS events,
+       count(DISTINCT blob2) AS uniqueEventIds,
+       max(timestamp) AS lastSeen
+FROM ${dataset}
+WHERE ${previousWindow}
 GROUP BY eventName
 ORDER BY events DESC`,
 
@@ -227,6 +243,25 @@ function maxIso(values: Array<string | null>): string | null {
   return latest;
 }
 
+function totalsFromEventRows(rows: AnalyticsRow[]): AnalyticsTotals {
+  const byEvent = rows.map((row) => ({
+    eventName: asString(row.eventName) || 'unknown',
+    count: asNumber(row.events),
+  }));
+  const countFor = (name: string) => byEvent.find((row) => row.eventName === name)?.count ?? 0;
+
+  return {
+    events: byEvent.reduce((sum, row) => sum + row.count, 0),
+    uniqueEventIds: rows.reduce((sum, row) => sum + asNumber(row.uniqueEventIds), 0),
+    affiliateClicks: countFor('affiliate_click'),
+    productViews: countFor('product_view'),
+    guideViews: countFor('guide_view'),
+    ctaClicks: countFor('cta_click'),
+    searchQueries: countFor('search_query'),
+    noResultSearches: countFor('search_no_results'),
+  };
+}
+
 const cache = new Map<AnalyticsRange, { expiresAt: number; snapshot: AnalyticsSnapshot }>();
 
 /** Test helper: drop the 60-second snapshot cache. */
@@ -253,6 +288,7 @@ export function emptyAnalyticsSnapshot(
       searchQueries: 0,
       noResultSearches: 0,
     },
+    previousTotals: null,
     lastEventAt: null,
     byEvent: [],
     timeline: [],
@@ -292,26 +328,40 @@ export async function getAnalyticsSnapshot(
   }
 
   const queries = buildAnalyticsQueries(config.dataset, range);
-  const [totalsResult, timelineResult, affiliateResult, productsResult, searchesResult, guidesResult] =
-    await Promise.allSettled([
-      runQuery(queries.totals, config),
-      runQuery(queries.timeline, config),
-      runQuery(queries.affiliateClicks, config),
-      runQuery(queries.productViews, config),
-      runQuery(queries.searches, config),
-      runQuery(queries.guides, config),
-    ]);
+  const [
+    totalsResult,
+    previousTotalsResult,
+    timelineResult,
+    affiliateResult,
+    productsResult,
+    searchesResult,
+    guidesResult,
+  ] = await Promise.allSettled([
+    runQuery(queries.totals, config),
+    runQuery(queries.previousTotals, config),
+    runQuery(queries.timeline, config),
+    runQuery(queries.affiliateClicks, config),
+    runQuery(queries.productViews, config),
+    runQuery(queries.searches, config),
+    runQuery(queries.guides, config),
+  ]);
 
   // Without the event totals there is nothing meaningful to render.
   if (totalsResult.status === 'rejected') throw totalsResult.reason;
 
   const partial = [
+    previousTotalsResult,
     timelineResult,
     affiliateResult,
     productsResult,
     searchesResult,
     guidesResult,
   ].some((result) => result.status === 'rejected');
+
+  const previousTotals: AnalyticsTotals | null =
+    previousTotalsResult.status === 'fulfilled'
+      ? totalsFromEventRows(previousTotalsResult.value)
+      : null;
 
   const byEvent: AnalyticsEventTotal[] = totalsResult.value
     .map((row) => ({
@@ -418,6 +468,7 @@ export async function getAnalyticsSnapshot(
     generatedAt: new Date().toISOString(),
     partial,
     totals,
+    previousTotals,
     lastEventAt: maxIso(byEvent.map((row) => row.lastSeen)),
     byEvent,
     timeline,

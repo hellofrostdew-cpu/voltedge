@@ -86,6 +86,8 @@ export interface AnalyticsSnapshot {
   generatedAt: string;
   partial: boolean;
   totals: AnalyticsTotals;
+  /** Same aggregates for the immediately preceding window; null when unavailable. */
+  previousTotals: AnalyticsTotals | null;
   lastEventAt: string | null;
   byEvent: AnalyticsEventTotal[];
   timeline: AnalyticsTimelinePoint[];

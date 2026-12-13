@@ -50,11 +50,18 @@ export function StatCard({
   value,
   hint,
   tone = 'sky',
+  delta,
 }: {
   label: string;
   value: React.ReactNode;
   hint?: string;
   tone?: 'sky' | 'violet' | 'emerald';
+  delta?: {
+    /** Percentage change vs the previous window, or null when unavailable. */
+    change: number | null;
+    /** Tooltip explaining the comparison window + baseline. */
+    title?: string;
+  };
 }) {
   const toneClass = {
     sky: 'text-sky-400 border-sky-400/25 bg-sky-500/10',
@@ -62,10 +69,46 @@ export function StatCard({
     emerald: 'text-emerald-400 border-emerald-400/25 bg-emerald-500/10',
   }[tone];
 
+  const deltaNode = (() => {
+    if (!delta) return null;
+    if (delta.change === null) {
+      return (
+        <span
+          title={delta.title}
+          className="rounded-md border border-slate-700 bg-slate-800/60 px-1.5 py-0.5 text-[10px] font-bold text-slate-400"
+        >
+          —
+        </span>
+      );
+    }
+    const positive = delta.change > 0;
+    const neutral = delta.change === 0;
+    const label = `${positive ? '+' : ''}${delta.change}%`;
+    return (
+      <span
+        title={delta.title}
+        className={cn(
+          'inline-flex items-center gap-0.5 rounded-md border px-1.5 py-0.5 text-[10px] font-bold',
+          neutral
+            ? 'border-slate-700 bg-slate-800/60 text-slate-400'
+            : positive
+              ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-300'
+              : 'border-rose-400/30 bg-rose-500/10 text-rose-300'
+        )}
+      >
+        {!neutral && (positive ? '↑' : '↓')}
+        {label}
+      </span>
+    );
+  })();
+
   return (
     <Panel className="p-5">
       <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
-      <p className={cn('mt-2 text-2xl font-extrabold', toneClass.split(' ')[0])}>{value}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <p className={cn('text-2xl font-extrabold', toneClass.split(' ')[0])}>{value}</p>
+        {deltaNode}
+      </div>
       {hint && <p className="mt-1 text-[11px] text-slate-500">{hint}</p>}
     </Panel>
   );
