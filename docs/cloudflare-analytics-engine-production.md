@@ -1,0 +1,175 @@
+# Cloudflare Analytics Engine — production runbook
+
+**Status:** live (December 2026). Strict opt-in, first-party, cookie-less.
+**Scope:** production site `https://voltedge-dy4.pages.dev` → dedicated ingest
+Worker → dataset `voltedge_prod`.
+
+Related: `docs/cloudflare-analytics-engine-test.md` (isolated test environment).
+
+---
+
+## 1. Architecture
+
+```text
+Browser (consent = granted)
+  └─ POST /api/analytics            (same origin, Pages Function)
+       └─ validates consent + origin + rate limit + eventId dedup
+       └─ validates + sanitizes the event again
+       └─ POST $ANALYTICS_UPSTREAM_URL          (Bearer $ANALYTICS_UPSTREAM_TOKEN)
+            └─ voltedge-analytics-ingest-prod  (Worker, /ingest)
+                 └─ auth, size, schema, PII re-validation
+                 └─ ANALYTICS.writeDataPoint()  → dataset voltedge_prod
+```
+
+- The Pages project has **no** Analytics Engine binding. The Worker owns it.
+- One write per accepted event. No retry, no replay, no backfill.
+- `GET /health` on the Worker is liveness only and never writes.
+
+---
+
+## 2. Environments (must stay separate)
+
+| | Test | Production |
+|---|---|---|
+| Worker | `voltedge-analytics-ingest-test` | `voltedge-analytics-ingest-prod` |
+| Dataset | `voltedge_test` | `voltedge_prod` |
+| Pages project | `voltedge-analytics-test` | `voltedge` |
+| Ingest secret | test-only value | separate value, never reused |
+| Deploy | `npx wrangler deploy` | `npx wrangler deploy --env production` |
+
+Config lives in `workers/voltedge-analytics-ingest/wrangler.toml`
+(`[env.production]` selects the production name + dataset).
+
+Never point production at `voltedge_test`, and never send synthetic production
+events. Test events belong to `voltedge_test` only.
+
+---
+
+## 3. Secrets and variables (names only — never commit values)
+
+Worker (per environment):
+
+```text
+ANALYTICS_INGEST_TOKEN   wrangler secret; fail-closed when unset/empty
+```
+
+Pages (`voltedge` → Settings → Variables and Secrets → **Production**):
+
+```text
+ANALYTICS_UPSTREAM_URL     https://voltedge-analytics-ingest-prod.<subdomain>.workers.dev/ingest
+ANALYTICS_UPSTREAM_TOKEN   Secret; must byte-for-byte equal the Worker secret
+```
+
+Notes:
+
+- `route.ts` trims the token, but the Worker compares exact bytes. Avoid trailing
+  spaces/newlines when pasting.
+- Do **not** set `ANALYTICS_ENGINE_BINDING` or an `ANALYTICS` binding on Pages.
+- `NEXT_PUBLIC_CF_ANALYTICS_TOKEN` was removed and Cloudflare Web Analytics was
+  disabled, so the only analytics is consent-gated Analytics Engine.
+
+---
+
+## 4. Consent
+
+- Default is `unknown`. No event is sent before an explicit `granted`.
+- Preference key: `ve_analytics_consent` (`granted` | `denied`); stored locally
+  only, never sent to the server.
+- Withdrawal stops future events; nothing is replayed or backfilled.
+- `src/components/analytics/ConsentBanner.tsx` renders the choice.
+  `AnalyticsSettingsLink` (footer) reopens it.
+- The HTTP provider is activated once at client module scope by
+  `AnalyticsProviderBootstrap.tsx`; without that, events are dropped as
+  `droppedDisabled` (this was a real bug, fixed in `cd7dc71`).
+- Approved events: `affiliate_click`, `product_view`, `guide_view`,
+  `search_query`, `search_no_results`, `cta_click`.
+  `faq_open` stays unwired until a real accordion exists.
+
+---
+
+## 5. Deploy
+
+```bash
+cd workers/voltedge-analytics-ingest
+
+# preflight: must show voltedge_prod
+npx wrangler deploy --env production --dry-run
+
+# deploy
+npx wrangler deploy --env production
+
+# secret (new random value per environment)
+openssl rand -hex 32
+printf '%s' '<PROD_TOKEN>' | npx wrangler secret put ANALYTICS_INGEST_TOKEN --env production
+```
+
+Then set the two Pages production variables and trigger a new deployment.
+Environment variables are applied per deployment.
+
+---
+
+## 6. Verify
+
+```bash
+curl -s -o /dev/null -w 'health: %{http_code}\n' \
+  https://voltedge-analytics-ingest-prod.<subdomain>.workers.dev/health
+
+curl -s -o /dev/null -w 'no-auth: %{http_code}\n' -X POST \
+  https://voltedge-analytics-ingest-prod.<subdomain>.workers.dev/ingest \
+  -H 'Content-Type: application/json' -d '{}'
+```
+
+Expected: `200`, `403`.
+
+SQL (read-only, after a genuine consented visit — not a synthetic event):
+
+```sql
+SHOW TABLES;
+
+SELECT blob1 AS eventName, count() AS events, COUNT(DISTINCT blob2) AS uniqueIds
+FROM voltedge_prod
+WHERE timestamp >= NOW() - INTERVAL '30' MINUTE
+GROUP BY eventName
+ORDER BY eventName;
+```
+
+`voltedge_prod` is created automatically on the first write. Ingestion can lag
+60–180 seconds; an empty result immediately after the first event is normal.
+
+Schema: 20 blobs + 14 doubles + 1 index. `double1` is `schemaVersion` (must be
+`1`); `blob2` is the random `eventId`; `blob1` is the event name.
+
+---
+
+## 7. Rollback
+
+1. Remove `ANALYTICS_UPSTREAM_URL` and `ANALYTICS_UPSTREAM_TOKEN` from the
+   production Pages project, then redeploy. Events are dropped silently
+   (`droppedNoProvider`); the site is unaffected.
+2. Worker: `npx wrangler rollback --env production` (or redeploy a known-good
+   version).
+3. Do not delete datasets silently. Retention is three months (Cloudflare).
+
+---
+
+## 8. Known limitations
+
+- Rate limiting and `eventId` dedup use in-memory maps per isolate
+  (`src/app/api/analytics/route.ts`). They are not atomic across isolates or
+  regions. Upgrade path: Durable Object or KV with atomic semantics.
+- Analytics Engine retention is three months. Longer retention would require an
+  export pipeline.
+- Low-volume writes are not sampled in practice; `_sample_interval` is still the
+  correct column to sum when estimating volumes.
+- No synthetic production events. Production proof is a real consented visit.
+
+---
+
+## 9. Security checklist
+
+- Tokens are account-scoped, never "all accounts". Rotate after incidents.
+- Never commit secrets, `.dev.vars`, or `.wrangler/` state.
+- Do not paste tokens into screenshots, chat, or issues.
+- A 503 `provider_unavailable` on Pages almost always means the Pages token and
+  the Worker secret differ.
+- The ingest Worker returns no payload echo and logs no user data or token.

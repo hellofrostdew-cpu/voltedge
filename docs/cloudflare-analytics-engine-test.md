@@ -1,7 +1,8 @@
 # Cloudflare Analytics Engine — isolated `voltedge_test`
 
-**Status:** test-only scaffolding + reproducible local integration tests.
-**Cloud test dataset was not created.** No Cloudflare token, account ID, Wrangler installation, or test project was available. **No production change. No production event. No content/rendered/database/claims change. No commit/push.**
+**Status:** the test environment is live: `voltedge-analytics-ingest-test` writes to `voltedge_test`, and the `voltedge-analytics-test` Pages project forwards to it. Production is separate — see `docs/cloudflare-analytics-engine-production.md`.
+
+**Historical note:** the text below predates the live test run. Any instruction to bind Analytics Engine directly on a Pages project is superseded: the binding now lives only on the ingest Worker, and Pages forwards over HTTP.
 
 ---
 
