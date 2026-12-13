@@ -14,7 +14,12 @@ export function ProductDisclaimer({ className }: { className?: string }) {
   if (!text.trim()) return null;
 
   return (
-    <p className={cn('mx-auto my-4 max-w-4xl text-xs leading-relaxed text-gray-400', className)}>
+    <p
+      className={cn(
+        'mx-auto mt-2 mb-8 max-w-4xl border-t border-white/10 pt-4 text-xs leading-relaxed text-gray-400',
+        className
+      )}
+    >
       {text}
     </p>
   );
