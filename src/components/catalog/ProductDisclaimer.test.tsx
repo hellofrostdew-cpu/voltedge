@@ -17,9 +17,12 @@ describe('ProductDisclaimer', () => {
     const html = render('We may earn a commission from purchases made through links.');
 
     expect(html).toContain('We may earn a commission');
-    expect(html).toContain('mt-3');
+    expect(html).toContain('my-4');
+    expect(html).toContain('max-w-4xl');
+    expect(html).toContain('mx-auto');
     expect(html).toContain('text-xs');
-    expect(html).toContain('text-gray-500');
+    expect(html).toContain('leading-relaxed');
+    expect(html).toContain('text-gray-400');
   });
 
   it('renders nothing when the admin clears the field', () => {
