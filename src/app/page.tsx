@@ -120,8 +120,12 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Category Bento Grid */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      {/* Category grid + disclosure + deals share tight internal spacing.
+          The page-level `space-y-20` is intentionally bypassed here so the
+          disclosure line sits directly under the category cards. */}
+      <div>
+        {/* Category Bento Grid */}
+        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
           <div>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
@@ -176,13 +180,13 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Affiliate disclosure — pre-purchase notice before price listings */}
-      <section className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
-        <ProductDisclaimer />
-      </section>
+        {/* Affiliate disclosure — pre-purchase notice before price listings */}
+        <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <ProductDisclaimer />
+        </section>
 
-      {/* Featured Flagship Deals */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {/* Featured Flagship Deals */}
+        <section className="mx-auto mt-4 max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
           <div>
             <Badge variant="emerald" className="mb-2">🔥 Live Price Drops</Badge>
@@ -212,7 +216,8 @@ export default async function HomePage() {
             No featured deals are published yet. Mark a product as “Featured” in the admin to show it here.
           </div>
         )}
-      </section>
+        </section>
+      </div>
 
       {/* Why VoltEdge Hardware Lab Banner */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
