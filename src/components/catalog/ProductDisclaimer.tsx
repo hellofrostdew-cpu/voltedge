@@ -16,7 +16,7 @@ export function ProductDisclaimer({ className }: { className?: string }) {
   return (
     <p
       className={cn(
-        'mx-auto mt-2 mb-8 max-w-4xl border-t border-white/10 pt-4 text-xs leading-relaxed text-gray-400',
+        'mx-auto my-2 max-w-4xl border-t border-white/10 pt-2 text-xs leading-relaxed text-gray-400',
         className
       )}
     >
