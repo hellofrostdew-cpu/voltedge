@@ -17,6 +17,45 @@ describe('safeHrefSchema', () => {
   });
 });
 
+describe('siteConfigSchema affiliate disclosure', () => {
+  it('falls back to the default text when the field is missing', async () => {
+    const { siteConfigSchema } = await import('./schemas');
+    const { DEFAULT_AFFILIATE_DISCLOSURE_TEXT, DEFAULT_SITE_CONFIG } = await import(
+      './default-site-config'
+    );
+    const config: Partial<typeof DEFAULT_SITE_CONFIG> = { ...DEFAULT_SITE_CONFIG };
+    delete config.affiliateDisclosureText;
+
+    const parsed = siteConfigSchema.parse(config);
+
+    expect(parsed.affiliateDisclosureText).toBe(DEFAULT_AFFILIATE_DISCLOSURE_TEXT);
+  });
+
+  it('preserves an empty string so the notice can be hidden', async () => {
+    const { siteConfigSchema } = await import('./schemas');
+    const { DEFAULT_SITE_CONFIG } = await import('./default-site-config');
+
+    const parsed = siteConfigSchema.parse({
+      ...DEFAULT_SITE_CONFIG,
+      affiliateDisclosureText: '',
+    });
+
+    expect(parsed.affiliateDisclosureText).toBe('');
+  });
+
+  it('trims whitespace-only input to an empty string', async () => {
+    const { siteConfigSchema } = await import('./schemas');
+    const { DEFAULT_SITE_CONFIG } = await import('./default-site-config');
+
+    const parsed = siteConfigSchema.parse({
+      ...DEFAULT_SITE_CONFIG,
+      affiliateDisclosureText: '   ',
+    });
+
+    expect(parsed.affiliateDisclosureText).toBe('');
+  });
+});
+
 describe('imageUrlSchema', () => {
   it('accepts https URLs and single-slash paths', () => {
     expect(imageUrlSchema.safeParse('https://cdn.example.com/a.jpg').success).toBe(true);

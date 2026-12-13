@@ -18,6 +18,7 @@ import { MarkdownBody } from '@/components/guides/MarkdownBody';
 import { GuideViewTracker } from '@/components/guides/GuideViewTracker';
 import { buildFaqSchema, extractFaqItems } from '@/lib/faq';
 import { ProductCard } from '@/components/catalog/ProductCard';
+import { ProductDisclaimer } from '@/components/catalog/ProductDisclaimer';
 import { Badge } from '@/components/ui/Badge';
 import { SafeImage } from '@/components/ui/SafeImage';
 
@@ -178,6 +179,7 @@ export default async function GuideDetailPage({ params }: GuidePageProps) {
               />
             ))}
           </div>
+          <ProductDisclaimer />
         </section>
       )}
     </article>

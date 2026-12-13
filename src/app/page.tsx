@@ -16,6 +16,7 @@ import { getAllProducts, getFeaturedProducts } from '@/lib/data/products';
 import { getSiteConfigSafe } from '@/lib/data/site-config';
 import { getAllGuidesSafe } from '@/lib/guides';
 import { ProductCard } from '@/components/catalog/ProductCard';
+import { ProductDisclaimer } from '@/components/catalog/ProductDisclaimer';
 import { GuideCard } from '@/components/guides/GuideCard';
 import { Badge } from '@/components/ui/Badge';
 import { HeroMedia } from '@/components/ui/HeroMedia';
@@ -173,6 +174,11 @@ export default async function HomePage() {
             );
           })}
         </div>
+      </section>
+
+      {/* Affiliate disclosure — pre-purchase notice before price listings */}
+      <section className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
+        <ProductDisclaimer />
       </section>
 
       {/* Featured Flagship Deals */}

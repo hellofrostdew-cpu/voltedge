@@ -2,7 +2,16 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { LayoutTemplate, Megaphone, Save, Tags, Film, ImageIcon, Wand2 } from 'lucide-react';
+import {
+  LayoutTemplate,
+  Megaphone,
+  Save,
+  ShieldCheck,
+  Tags,
+  Film,
+  ImageIcon,
+  Wand2,
+} from 'lucide-react';
 import { SiteConfig, HeroStatTone, HeroMediaType } from '@/types/site-config';
 import { CategoryInfo } from '@/types/product';
 import { HeroMedia } from '@/components/ui/HeroMedia';
@@ -378,6 +387,48 @@ export function ContentEditor({ initialConfig }: { initialConfig: SiteConfig }) 
         <p className="mt-2 text-[11px] text-slate-500">
           Use <code className="text-slate-300">auto</code> as a value to display the live product count.
         </p>
+      </Panel>
+
+      {/* Affiliate disclosure */}
+      <Panel className="p-5">
+        <h2 className="mb-1 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-200">
+          <ShieldCheck className="h-4 w-4 text-emerald-400" /> Affiliate disclosure
+        </h2>
+        <p className="mb-4 text-[11px] text-slate-500">
+          Shown once below every product grid and offer comparison table. Leave it empty to hide
+          the notice everywhere.
+        </p>
+
+        <Field
+          label="Disclosure text"
+          hint="Empty = hidden"
+          className="block"
+        >
+          <TextArea
+            value={config.affiliateDisclosureText}
+            onChange={(event) =>
+              patch((current) => ({
+                ...current,
+                affiliateDisclosureText: event.target.value,
+              }))
+            }
+            rows={4}
+            placeholder="Prices and availability are subject to change without notice…"
+          />
+        </Field>
+
+        {config.affiliateDisclosureText.trim() ? (
+          <div className="mt-3 rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-3">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              Storefront preview
+            </p>
+            <p className="mt-1 text-xs text-slate-400">{config.affiliateDisclosureText}</p>
+          </div>
+        ) : (
+          <Banner tone="info">
+            The disclosure is currently empty, so it will not appear on the storefront.
+          </Banner>
+        )}
       </Panel>
 
       {/* Categories */}

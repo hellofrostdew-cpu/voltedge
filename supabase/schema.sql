@@ -107,8 +107,15 @@ create table if not exists public.site_config (
   announcement jsonb not null default '{}'::jsonb,
   hero         jsonb not null default '{}'::jsonb,
   categories   jsonb not null default '[]'::jsonb,
+  affiliate_disclosure_text text not null
+               default 'Prices and availability are subject to change without notice. We may earn a commission from purchases made through links on this site, at no additional cost to you. Please verify all details directly with the retailer before purchasing.',
   updated_at   timestamptz not null default now()
 );
+
+-- Keep `CREATE TABLE IF NOT EXISTS` installs re-runnable on legacy databases.
+alter table public.site_config
+  add column if not exists affiliate_disclosure_text text not null
+  default 'Prices and availability are subject to change without notice. We may earn a commission from purchases made through links on this site, at no additional cost to you. Please verify all details directly with the retailer before purchasing.';
 
 drop trigger if exists site_config_set_updated_at on public.site_config;
 create trigger site_config_set_updated_at
@@ -576,18 +583,20 @@ on conflict (id) do update set
 -- ----------------------------------------------------------------------------
 -- 8. Seed: site_config
 -- ----------------------------------------------------------------------------
-insert into public.site_config (id, announcement, hero, categories, updated_at)
+insert into public.site_config (id, announcement, hero, categories, affiliate_disclosure_text, updated_at)
 values (
   'default',
   '{"visible":true,"primaryText":"Verified Awin Tech Deals","secondaryText":"Lab-Curated GaN III Chargers, Qi2 MagSafe & Thunderbolt 4 Gear (Updated 2026)","complianceText":"Direct Anker, UGREEN & AliExpress US Pricing","linkLabel":"FTC Disclosure","linkHref":"/legal/affiliate-disclosure"}'::jsonb,
   '{"badge":"2026 Hardware Benchmarks • GaN III & Qi2 Certified","headlinePrefix":"Power Your Desk With","headlineHighlight":"Next-Gen Silicon.","subheadline":"We test and curate high-density 160W GaN chargers, Qi2 15W foldable MagSafe stations, Ra98 asymmetric monitor light bars, and 40Gbps Thunderbolt 4 hubs—tracking live prices across UGREEN, Anker, and AliExpress US.","primaryCta":{"label":"Explore Verified Deals","href":"/catalog"},"secondaryCta":{"label":"Read Buying Guides","href":"/guides"},"stats":[{"value":"240W","label":"PD 3.1 Tested Standard","tone":"sky"},{"value":"100%","label":"Verified Awin Merchants","tone":"violet"},{"value":"auto","label":"Curated Daily Essentials","tone":"emerald"}],"mediaType":"video","mediaUrl":"/videos/hero-banner.mp4","posterUrl":"/images/hero/hero-banner.jpg"}'::jsonb,
   '[{"id":"power-charging","name":"GaN Power & MagSafe Charging","shortName":"Power & Charging","description":"High-density GaN III desktop chargers, Qi2 15W foldable MagSafe stands, and airline-safe 140W power banks.","iconName":"Zap","badgeText":"Up to 240W PD 3.1"},{"id":"desk-setup","name":"Ergonomic Desk & Workspace","shortName":"Desk Setup","description":"Asymmetric monitor light bars, Thunderbolt 4 docking stations, and CNC aluminum workspace organizers.","iconName":"Monitor","badgeText":"Productivity Boost"},{"id":"audio-edc","name":"Hi-Res Audio & Daily Carry","shortName":"Audio & EDC","description":"LDAC lossless wireless earbuds, planar magnetic IEMs, and ultra-compact USB-C DAC amplifiers.","iconName":"Headphones","badgeText":"Lossless & ANC"},{"id":"travel-car","name":"Travel Tech & MagSafe Car Mounts","shortName":"Travel & Car","description":"Active-cooling Peltier MagSafe car chargers, universal GaN travel adapters, and rugged SSD enclosures.","iconName":"Compass","badgeText":"Nomad Ready"}]'::jsonb,
+  'Prices and availability are subject to change without notice. We may earn a commission from purchases made through links on this site, at no additional cost to you. Please verify all details directly with the retailer before purchasing.',
   '2026-11-27T15:38:06.971Z'::timestamptz
 )
 on conflict (id) do update set
   announcement = excluded.announcement,
   hero = excluded.hero,
   categories = excluded.categories,
+  affiliate_disclosure_text = excluded.affiliate_disclosure_text,
   updated_at = excluded.updated_at;
 
 -- ----------------------------------------------------------------------------

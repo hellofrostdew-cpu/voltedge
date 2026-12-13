@@ -19,6 +19,7 @@ interface SiteConfigRow {
   announcement: unknown;
   hero: unknown;
   categories: unknown;
+  affiliate_disclosure_text: string | null;
   updated_at: string | null;
 }
 
@@ -65,6 +66,7 @@ export const getSiteConfig = cache(async function getSiteConfig(): Promise<SiteC
     announcement: row.announcement,
     hero: row.hero,
     categories: row.categories,
+    affiliateDisclosureText: row.affiliate_disclosure_text ?? undefined,
     updatedAt: row.updated_at ?? undefined,
   });
 
@@ -99,6 +101,7 @@ export async function updateSiteConfig(input: Record<string, unknown>): Promise<
         announcement: next.announcement,
         hero: next.hero,
         categories: next.categories,
+        affiliate_disclosure_text: next.affiliateDisclosureText,
         updated_at: next.updatedAt,
       },
     ],

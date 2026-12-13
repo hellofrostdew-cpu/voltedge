@@ -67,7 +67,10 @@ export default async function RootLayout({
       <body className={`${inter.className} min-h-screen flex flex-col bg-[#0B0F17] text-slate-50 antialiased`}>
         <JsonLd data={[buildOrganizationSchema(), buildWebsiteSchema()]} />
         <CloudflareAnalytics />
-        <SiteConfigProvider categories={config.categories}>
+        <SiteConfigProvider
+          categories={config.categories}
+          affiliateDisclosureText={config.affiliateDisclosureText}
+        >
           <AnnouncementBar config={config.announcement} products={products} />
           <Header />
           <main className="flex-1">{children}</main>

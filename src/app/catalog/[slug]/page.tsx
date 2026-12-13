@@ -34,6 +34,7 @@ import { parseVideoUrl } from '@/lib/video';
 import { Badge } from '@/components/ui/Badge';
 import { RatingStars } from '@/components/ui/RatingStars';
 import { ProductCard } from '@/components/catalog/ProductCard';
+import { ProductDisclaimer } from '@/components/catalog/ProductDisclaimer';
 import { buildAffiliateClickPayload } from '@/lib/analytics';
 import { CtaLink } from '@/components/analytics/CtaLink';
 import { ProductViewTracker } from '@/components/analytics/ProductViewTracker';
@@ -334,6 +335,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                 );
               })}
             </div>
+            <ProductDisclaimer />
           </div>
 
           {/* Technical Specifications Table */}
@@ -424,6 +426,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               <ProductCard key={rel.id} product={rel} />
             ))}
           </div>
+          <ProductDisclaimer />
         </section>
       )}
     </div>

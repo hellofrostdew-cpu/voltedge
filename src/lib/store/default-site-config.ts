@@ -1,6 +1,9 @@
 import { SiteConfig } from '@/types/site-config';
 import { DEFAULT_CATEGORIES } from './defaults';
 
+export const DEFAULT_AFFILIATE_DISCLOSURE_TEXT =
+  'Prices and availability are subject to change without notice. We may earn a commission from purchases made through links on this site, at no additional cost to you. Please verify all details directly with the retailer before purchasing.';
+
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
   announcement: {
     visible: true,
@@ -29,4 +32,5 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     ],
   },
   categories: DEFAULT_CATEGORIES,
+  affiliateDisclosureText: DEFAULT_AFFILIATE_DISCLOSURE_TEXT,
 };

@@ -13,22 +13,35 @@ import { CategoryInfo } from '@/types/product';
 
 interface SiteConfigContextValue {
   categories: CategoryInfo[];
+  affiliateDisclosureText: string;
 }
 
-const SiteConfigContext = createContext<SiteConfigContextValue>({ categories: [] });
+const SiteConfigContext = createContext<SiteConfigContextValue>({
+  categories: [],
+  affiliateDisclosureText: '',
+});
 
 export function SiteConfigProvider({
   categories,
+  affiliateDisclosureText = '',
   children,
 }: {
   categories: CategoryInfo[];
+  affiliateDisclosureText?: string;
   children: React.ReactNode;
 }) {
   return (
-    <SiteConfigContext.Provider value={{ categories }}>{children}</SiteConfigContext.Provider>
+    <SiteConfigContext.Provider value={{ categories, affiliateDisclosureText }}>
+      {children}
+    </SiteConfigContext.Provider>
   );
 }
 
 export function useCategories(): CategoryInfo[] {
   return useContext(SiteConfigContext).categories;
+}
+
+/** Affiliate/FTC notice edited in /admin/content. Empty string hides it. */
+export function useAffiliateDisclosureText(): string {
+  return useContext(SiteConfigContext).affiliateDisclosureText;
 }

@@ -40,5 +40,10 @@ export interface SiteConfig {
   announcement: AnnouncementConfig;
   hero: HeroConfig;
   categories: CategoryInfo[];
+  /**
+   * Affiliate/FTC notice rendered below product lists and offer tables.
+   * An empty string is intentional and hides the notice on the storefront.
+   */
+  affiliateDisclosureText: string;
   updatedAt?: string;
 }

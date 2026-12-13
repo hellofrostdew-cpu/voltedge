@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { PRODUCT_CATEGORY_IDS } from '@/types/product';
 import { VIDEO_HINT, parseVideoUrl } from '@/lib/video';
+import { DEFAULT_AFFILIATE_DISCLOSURE_TEXT } from './default-site-config';
 
 const httpsUrl = z
   .string()
@@ -200,6 +201,15 @@ export const siteConfigSchema = z.object({
     posterUrl: optionalString(heroMediaUrlSchema),
   }),
   categories: z.array(categoryInfoSchema).min(1).max(12),
+  /**
+   * Empty is a valid, meaningful value: it hides the storefront notice.
+   * Do not use optionalString here — that would turn "" into undefined.
+   */
+  affiliateDisclosureText: z
+    .string()
+    .trim()
+    .max(2000)
+    .default(DEFAULT_AFFILIATE_DISCLOSURE_TEXT),
   updatedAt: z.string().optional(),
 });
 
