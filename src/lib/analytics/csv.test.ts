@@ -74,11 +74,121 @@ describe('buildAnalyticsCsv', () => {
 
     expect(rows).toHaveLength(2);
     expect(rows[0]).toBe(
-      'affiliate_clicks,24h,2026-12-13T19:30:00.000Z,ugreen-160w,,2,AliExpress US Direct,aliexpress,product-main,ve_ugreen,2026-12-13T19:22:55.000Z'
+      'affiliate_clicks,24h,2026-12-13T19:30:00.000Z,ugreen-160w,,2,AliExpress US Direct,aliexpress,product-main,ve_ugreen,2026-12-13T19:22:55.000Z,,,'
     );
     expect(rows[1]).toBe(
-      'top_products,24h,2026-12-13T19:30:00.000Z,ugreen-160w,5,2,,,,,2026-12-13T19:26:20.000Z'
+      'top_products,24h,2026-12-13T19:30:00.000Z,ugreen-160w,5,2,,,,,2026-12-13T19:26:20.000Z,,,'
     );
+  });
+
+  it('keeps legacy columns unchanged and appends the long-format columns', () => {
+    const csv = buildAnalyticsCsv(snapshot());
+    const header = csv.replace('\uFEFF', '').split('\r\n')[0];
+
+    expect(header).toBe(
+      'section,range,generatedAt,productSlug,views,clicks,store,network,placement,clickref,lastSeen,dimension,value,count'
+    );
+    expect(header.startsWith(ANALYTICS_CSV_COLUMNS.slice(0, 11).join(','))).toBe(true);
+    expect(header.endsWith(',dimension,value,count')).toBe(true);
+  });
+
+  it('exports top countries and traffic sources in long format', () => {
+    const csv = buildAnalyticsCsv(
+      snapshot({
+        topCountries: [
+          { country: 'TN', events: 4 },
+          { country: 'unknown', events: 2 },
+        ],
+        trafficSources: [
+          { source: 'direct', events: 5 },
+          { source: 'google', events: 1 },
+        ],
+      })
+    );
+    const rows = csv.replace('\uFEFF', '').trimEnd().split('\r\n').slice(1);
+
+    const countries = rows.filter((row) => row.startsWith('top_countries,'));
+    expect(countries.some((row) => row.endsWith(',country,TN,4'))).toBe(true);
+    expect(countries.some((row) => row.endsWith(',country,unknown,2'))).toBe(true);
+
+    const sources = rows.filter((row) => row.startsWith('traffic_sources,'));
+    expect(sources.some((row) => row.endsWith(',source,direct,5'))).toBe(true);
+    expect(sources.some((row) => row.endsWith(',source,google,1'))).toBe(true);
+
+    for (const row of countries) {
+      expect(row).toContain(',24h,2026-12-13T19:30:00.000Z,');
+    }
+  });
+
+  it('exports every aggregate panel in long format with dimension/value/count', () => {
+    const csv = buildAnalyticsCsv(
+      snapshot({
+        byEvent: [{ eventName: 'product_view', count: 7, lastSeen: null }],
+        topStores: [{ store: 'AliExpress US Direct', clicks: 2 }],
+        searches: {
+          top: [{ query: 'gan charger', count: 3 }],
+          noResults: [{ query: 'unobtainium', count: 1 }],
+        },
+        guides: [{ path: '/guides/best-gan', views: 2, lastSeen: null }],
+        topCountries: [{ country: 'TN', events: 1 }],
+        trafficSources: [{ source: 'direct', events: 1 }],
+      })
+    );
+    const rows = csv.replace('\uFEFF', '').trimEnd().split('\r\n').slice(1);
+
+    expect(
+      rows.some((row) => row.startsWith('event_mix,') && row.endsWith(',eventName,product_view,7'))
+    ).toBe(true);
+    expect(
+      rows.some((row) => row.startsWith('top_stores,') && row.endsWith(',store,AliExpress US Direct,2'))
+    ).toBe(true);
+    expect(
+      rows.some((row) => row.startsWith('searches,') && row.endsWith(',query,gan charger,3'))
+    ).toBe(true);
+    expect(
+      rows.some(
+        (row) => row.startsWith('no_result_searches,') && row.endsWith(',query,unobtainium,1')
+      )
+    ).toBe(true);
+    expect(
+      rows.some((row) => row.startsWith('guide_views,') && row.endsWith(',path,/guides/best-gan,2'))
+    ).toBe(true);
+  });
+
+  it('emits the same number of fields on every row (RFC 4180 table)', () => {
+    const csv = buildAnalyticsCsv(
+      snapshot({
+        topCountries: [{ country: 'TN', events: 1 }],
+        trafficSources: [{ source: 'direct', events: 1 }],
+      })
+    );
+    const rows = csv.replace('\uFEFF', '').trimEnd().split('\r\n');
+    const fieldCounts = rows.map((row) => row.split(',').length);
+
+    expect(new Set(fieldCounts)).toEqual(new Set([ANALYTICS_CSV_COLUMNS.length]));
+  });
+
+  it('neutralises formula injection inside long-format values', () => {
+    const csv = buildAnalyticsCsv(
+      snapshot({
+        searches: {
+          top: [{ query: '=SUM(A1)', count: 1 }],
+          noResults: [{ query: '@cmd', count: 1 }],
+        },
+      })
+    );
+
+    expect(csv).toContain("'=SUM(A1)");
+    expect(csv).toContain("'@cmd");
+  });
+
+  it('never exports per-event fields or identifiers', () => {
+    const csv = buildAnalyticsCsv(snapshot({ topCountries: [{ country: 'TN', events: 1 }] }));
+
+    expect(csv).not.toContain('eventId');
+    expect(csv).not.toContain('referrerHost');
+    expect(csv).not.toContain('trafficSource,');
+    expect(csv).not.toContain('payload');
   });
 
   it('returns a header-only file when there are no rows', () => {
@@ -99,6 +209,27 @@ describe('hasExportableRows', () => {
     ).toBe(false);
     expect(
       hasExportableRows(snapshot({ affiliateClicks: [], topProducts: snapshot().topProducts }))
+    ).toBe(true);
+  });
+
+  it('is true when only a long-format section has rows', () => {
+    expect(
+      hasExportableRows(
+        snapshot({
+          affiliateClicks: [],
+          topProducts: [],
+          topCountries: [{ country: 'TN', events: 1 }],
+        })
+      )
+    ).toBe(true);
+    expect(
+      hasExportableRows(
+        snapshot({
+          affiliateClicks: [],
+          topProducts: [],
+          trafficSources: [{ source: 'direct', events: 1 }],
+        })
+      )
     ).toBe(true);
   });
 });

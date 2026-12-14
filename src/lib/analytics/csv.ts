@@ -1,15 +1,24 @@
 /**
  * Client-safe CSV export for the admin analytics dashboard.
  *
- * The file contains the two tabular sections the dashboard shows (affiliate
- * clicks + top products) in one flat table, separated by the `section` column.
- * Everything is built from the already-fetched snapshot — no extra request and
- * no secrets involved.
+ * The file is one RFC 4180 table built from the already-fetched snapshot — no
+ * extra request and no secrets involved. It mixes two row shapes:
+ *
+ * - **Legacy sections** (`affiliate_clicks`, `top_products`) keep their original
+ *   columns and column order so existing consumers keep working. The three
+ *   long-format columns appended at the end are left empty for these rows.
+ * - **Long-format sections** (`top_countries`, `traffic_sources`, ...) use one
+ *   row per aggregate with `dimension` + `value` + `count`. Selecting
+ *   `section, dimension, value, count, range, generatedAt` from the file yields
+ *   exactly the long-format schema.
+ *
+ * Only aggregates are exported — never per-event rows, never PII.
  */
 
 import type { AnalyticsRange, AnalyticsSnapshot } from './engine-types';
 
 export const ANALYTICS_CSV_COLUMNS = [
+  // Legacy columns: names, order and meanings are unchanged for compatibility.
   'section',
   'range',
   'generatedAt',
@@ -21,6 +30,10 @@ export const ANALYTICS_CSV_COLUMNS = [
   'placement',
   'clickref',
   'lastSeen',
+  // Long-format columns used by the aggregate sections.
+  'dimension',
+  'value',
+  'count',
 ] as const;
 
 /** Prefixes that spreadsheet apps treat as formulas. */
@@ -47,12 +60,77 @@ export function escapeCsvCell(value: string | number | null | undefined): string
   return guarded;
 }
 
+/** One aggregate in long format: section + dimension + value + count. */
+interface LongFormatRow {
+  section: string;
+  dimension: string;
+  value: string;
+  count: number;
+}
+
+/** Aggregate sections exported in long format (never raw events). */
+function longFormatRows(snapshot: AnalyticsSnapshot): LongFormatRow[] {
+  const rows: LongFormatRow[] = [];
+
+  for (const row of snapshot.byEvent) {
+    rows.push({ section: 'event_mix', dimension: 'eventName', value: row.eventName, count: row.count });
+  }
+
+  for (const row of snapshot.topStores) {
+    rows.push({ section: 'top_stores', dimension: 'store', value: row.store, count: row.clicks });
+  }
+
+  for (const row of snapshot.searches.top) {
+    rows.push({ section: 'searches', dimension: 'query', value: row.query, count: row.count });
+  }
+
+  for (const row of snapshot.searches.noResults) {
+    rows.push({
+      section: 'no_result_searches',
+      dimension: 'query',
+      value: row.query,
+      count: row.count,
+    });
+  }
+
+  for (const row of snapshot.guides) {
+    rows.push({ section: 'guide_views', dimension: 'path', value: row.path, count: row.views });
+  }
+
+  for (const row of snapshot.topCountries) {
+    rows.push({
+      section: 'top_countries',
+      dimension: 'country',
+      value: row.country,
+      count: row.events,
+    });
+  }
+
+  for (const row of snapshot.trafficSources) {
+    rows.push({
+      section: 'traffic_sources',
+      dimension: 'source',
+      value: row.source,
+      count: row.events,
+    });
+  }
+
+  return rows;
+}
+
 /** True when the snapshot has at least one row worth exporting. */
 export function hasExportableRows(snapshot: AnalyticsSnapshot): boolean {
   return (
-    snapshot.affiliateClicks.length > 0 || snapshot.topProducts.length > 0
+    snapshot.affiliateClicks.length > 0 ||
+    snapshot.topProducts.length > 0 ||
+    longFormatRows(snapshot).length > 0
   );
 }
+
+/** Empty legacy cells so every row has the same number of fields. */
+const LEGACY_EMPTY_CELLS = ['', '', '', '', '', '', '', ''] as const;
+/** Empty long-format cells appended to legacy rows. */
+const LONG_EMPTY_CELLS = ['', '', ''] as const;
 
 /**
  * Builds the CSV text (including the UTF-8 BOM so Excel reads non-ASCII paths).
@@ -78,6 +156,7 @@ export function buildAnalyticsCsv(snapshot: AnalyticsSnapshot): string {
         row.placement,
         row.clickref,
         row.lastSeen ?? '',
+        ...LONG_EMPTY_CELLS,
       ]
         .map(escapeCsvCell)
         .join(',')
@@ -98,6 +177,23 @@ export function buildAnalyticsCsv(snapshot: AnalyticsSnapshot): string {
         '',
         '',
         row.lastSeen ?? '',
+        ...LONG_EMPTY_CELLS,
+      ]
+        .map(escapeCsvCell)
+        .join(',')
+    );
+  }
+
+  for (const row of longFormatRows(snapshot)) {
+    lines.push(
+      [
+        row.section,
+        range,
+        generatedAt,
+        ...LEGACY_EMPTY_CELLS,
+        row.dimension,
+        row.value,
+        row.count,
       ]
         .map(escapeCsvCell)
         .join(',')
