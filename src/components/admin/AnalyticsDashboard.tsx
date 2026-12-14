@@ -324,14 +324,14 @@ export function AnalyticsView({
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
-              label="Total events"
+              label="Total consented events"
               value={formatNumber(totals.events)}
-              hint={`${formatNumber(totals.uniqueEventIds)} unique event IDs`}
+              hint={`${formatNumber(totals.uniqueEventIds)} unique event IDs · consent-gated`}
               tone="sky"
               delta={buildDelta(
                 totals.events,
                 previous?.events,
-                comparisonTitle('Total events', previous?.events)
+                comparisonTitle('Total consented events', previous?.events)
               )}
             />
             <StatCard

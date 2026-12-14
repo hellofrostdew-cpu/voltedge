@@ -109,7 +109,8 @@ describe('AnalyticsView', () => {
   it('renders KPIs, affiliate clicks, stores and searches', () => {
     const html = render();
 
-    expect(html).toContain('Total events');
+    expect(html).toContain('Total consented events');
+    expect(html).toContain('12 unique event IDs · consent-gated');
     expect(html).toContain('12');
     expect(html).toContain('Affiliate clicks');
     expect(html).toContain('AliExpress US Direct');
@@ -124,6 +125,25 @@ describe('AnalyticsView', () => {
     expect(html).toContain('Google');
     expect(html).toContain('Direct');
     expect(html).toContain('Some Google visits appear as direct because Google strips referrers.');
+  });
+
+  it('shows total consented events from existing totals with the shared delta rule', () => {
+    const html = render();
+
+    expect(html).toContain('Total consented events');
+    expect(html).toContain('Total consented events vs previous 24 hours (40)');
+    expect(html).toContain('-70%');
+
+    const current = snapshot();
+    const lowVolume = render({
+      data: snapshot({
+        totals: { ...current.totals, events: 4, uniqueEventIds: 4 },
+        previousTotals: { ...current.previousTotals!, events: 2 },
+      }),
+    });
+
+    expect(lowVolume).toContain('2 → 4 (+2)');
+    expect(lowVolume).toContain('Too few events for a reliable percentage');
   });
 
   it('marks partial snapshots', () => {
