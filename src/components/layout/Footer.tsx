@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { Zap, ShieldAlert, ExternalLink, Lock } from 'lucide-react';
+import { Zap, ShieldAlert, ExternalLink } from 'lucide-react';
 import { CategoryInfo } from '@/types/product';
 import { AnalyticsSettingsLink } from '@/components/analytics/AnalyticsSettingsLink';
 
@@ -107,14 +107,6 @@ export function Footer({ categories }: { categories: CategoryInfo[] }) {
           <p>© {new Date().getFullYear()} VoltEdge Hardware Lab. All rights reserved.</p>
           <div className="flex items-center gap-4">
             <p className="hidden sm:inline">Prices and availability verified via Awin Product Feeds.</p>
-            <Link
-              href="/admin/login"
-              aria-label="Admin access"
-              title="Admin access"
-              className="inline-flex items-center gap-1.5 rounded-md border border-slate-800/80 px-2 py-1 text-[11px] text-slate-600 transition hover:border-slate-700 hover:text-slate-400"
-            >
-              <Lock className="h-3 w-3" /> Admin
-            </Link>
           </div>
         </div>
       </div>
