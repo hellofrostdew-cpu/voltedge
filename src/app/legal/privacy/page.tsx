@@ -34,7 +34,10 @@ export default function PrivacyPolicyPage() {
             When you allow analytics, we store a small set of limited fields: the event type (for
             example a product or guide view, a site search, or an outbound affiliate click), the page path,
             the interface language and currency, the viewport category, product or guide identifiers,
-            placement labels, and a randomly generated event ID with a timestamp. For site searches we
+            placement labels, and a randomly generated event ID with a timestamp. We also store a coarse
+            country (an ISO two-letter country code derived at the Cloudflare edge, never your city or
+            region) and a closed traffic-source category (Google, Pinterest, Direct, or Other derived from
+            a UTM source or referrer domain; the raw referring domain is never stored). For site searches we
             store a sanitized form of the query, with obvious personal data and embedded URL query
             strings removed.
           </p>

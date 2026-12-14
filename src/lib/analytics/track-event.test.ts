@@ -30,10 +30,10 @@ function memoryStorage(): Storage {
   };
 }
 
-function installDom(): void {
+function installDom(search = ''): void {
   const storage = memoryStorage();
   vi.stubGlobal('window', {
-    location: { pathname: '/catalog', href: 'https://voltedge.example/catalog' },
+    location: { pathname: '/catalog', href: `https://voltedge.example/catalog${search}`, search },
     innerWidth: 1200,
     sessionStorage: storage,
   });
@@ -85,7 +85,7 @@ describe('versioned event construction + payload validation', () => {
     );
 
     expect(event.schemaVersion).toBe(ANALYTICS_SCHEMA_VERSION);
-    expect(event.schemaVersion).toBe(1);
+    expect(event.schemaVersion).toBe(2);
     expect(event.eventId).toBeTruthy();
     expect(Number.isNaN(Date.parse(event.eventTime))).toBe(false);
     expect(event.eventName).toBe('affiliate_click');
@@ -162,6 +162,53 @@ describe('versioned event construction + payload validation', () => {
     const event = createAnalyticsEvent('affiliate_click', affiliatePayload());
     (event.payload as unknown as Record<string, unknown>).email = 'person@example.com';
     expect(validateAnalyticsEvent(event)).toBe(false);
+  });
+
+  it('validates attribution country + traffic source and rejects forged shapes', () => {
+    const base = createAnalyticsEvent('affiliate_click', affiliatePayload());
+    expect(validateAnalyticsEvent({ ...base, attribution: { country: 'US', trafficSource: 'google' } })).toBe(true);
+    expect(validateAnalyticsEvent({ ...base, attribution: { country: 'unknown', trafficSource: 'direct' } })).toBe(true);
+    expect(validateAnalyticsEvent({ ...base, attribution: { country: 'USA' } })).toBe(false);
+    expect(validateAnalyticsEvent({ ...base, attribution: { country: 'us' } })).toBe(false);
+    expect(validateAnalyticsEvent({ ...base, attribution: { trafficSource: 'google.com' as never } })).toBe(false);
+  });
+
+  it('reads utm_source from the URL into source.utmSource and limits it like other source fields', () => {
+    installDom('?utm_source=pinterest&utm_medium=social');
+    const event = createAnalyticsEvent('guide_view', { guideSlug: 'g' });
+
+    expect(event.source?.utmSource).toBe('pinterest');
+    expect(event.source?.utmMedium).toBeUndefined(); // only utm_source is read
+    expect(event.attribution).toBeUndefined(); // attribution stays server-only
+
+    installDom(`?utm_source=${'x'.repeat(400)}`);
+    const longValue = createAnalyticsEvent('guide_view', { guideSlug: 'g' });
+    expect(longValue.source?.utmSource).toHaveLength(300);
+
+    installDom('?utm_source=%20%20');
+    expect(createAnalyticsEvent('guide_view', { guideSlug: 'g' }).source?.utmSource).toBeUndefined();
+
+    installDom('');
+    expect(createAnalyticsEvent('guide_view', { guideSlug: 'g' }).source?.utmSource).toBeUndefined();
+  });
+
+  it('prefers an explicit source.utmSource over the URL value', () => {
+    installDom('?utm_source=pinterest');
+    const event = createAnalyticsEvent(
+      'guide_view',
+      { guideSlug: 'g' },
+      { utmSource: 'google' }
+    );
+
+    expect(event.source?.utmSource).toBe('google');
+  });
+
+  it('rejects schema v1 unless the ingestion transition option is enabled', () => {
+    const base = createAnalyticsEvent('affiliate_click', affiliatePayload());
+    const legacy = { ...base, schemaVersion: 1 } as unknown as AnalyticsEvent;
+
+    expect(validateAnalyticsEvent(legacy)).toBe(false);
+    expect(validateAnalyticsEvent(legacy, true, { allowLegacySchema: true })).toBe(true);
   });
 });
 

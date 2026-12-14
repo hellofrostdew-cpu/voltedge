@@ -80,6 +80,16 @@ export interface AnalyticsGuideRow {
   lastSeen: string | null;
 }
 
+export interface AnalyticsCountryRow {
+  country: string;
+  events: number;
+}
+
+export interface AnalyticsTrafficSourceRow {
+  source: string;
+  events: number;
+}
+
 export interface AnalyticsSnapshot {
   configured: boolean;
   range: AnalyticsRange;
@@ -99,4 +109,6 @@ export interface AnalyticsSnapshot {
     noResults: AnalyticsSearchRow[];
   };
   guides: AnalyticsGuideRow[];
+  topCountries: AnalyticsCountryRow[];
+  trafficSources: AnalyticsTrafficSourceRow[];
 }

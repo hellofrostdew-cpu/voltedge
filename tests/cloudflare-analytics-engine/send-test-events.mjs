@@ -56,7 +56,7 @@ const source = {
 
 function event(eventName, payload) {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     eventId: crypto.randomUUID(),
     eventName,
     eventTime: new Date().toISOString(),

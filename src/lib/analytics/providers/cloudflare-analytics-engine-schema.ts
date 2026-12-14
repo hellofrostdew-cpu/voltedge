@@ -7,6 +7,23 @@ import type { AnalyticsEvent, AnalyticsEventName } from '../types';
  * bundling `@cloudflare/next-on-pages`.
  */
 
+/**
+ * Temporary transition type: the Ingest Worker accepts schema v1 events while
+ * Pages is still on v1 or building. v2 remains the only version the client and
+ * `/api/analytics` write. Remove the v1 path once the transition is complete.
+ */
+export type LegacyAnalyticsEvent = Omit<AnalyticsEvent, 'schemaVersion'> & { schemaVersion: 1 };
+export type AnalyticsEngineSourceEvent = AnalyticsEvent | LegacyAnalyticsEvent;
+
+export interface SendCloudflareAnalyticsEngineEventOptions {
+  /**
+   * Temporary ingestion-transition switch. The Ingest Worker sets this so v1
+   * events are still written with their original mapping (`double1 = 1`) during
+   * the v2 rollout. Pages keeps the default strict v2 behaviour.
+   */
+  allowLegacySchema?: boolean;
+}
+
 /** Cloudflare Workers Analytics Engine `writeDataPoint` binding. */
 export interface AnalyticsEngineBinding {
   writeDataPoint(dataPoint: AnalyticsEngineDataPoint): void;
@@ -25,10 +42,10 @@ export interface AnalyticsEngineDataPoint {
 export const CLOUDFLARE_ANALYTICS_ENGINE_BLOBS = [
   'eventName',
   'eventId',
-  'eventTime',
+  'trafficSource',
   'pagePath',
   'pageLocale',
-  'pageCurrency',
+  'country',
   'pageViewport',
   'sourcePageType',
   'sourceProductSlug',
@@ -90,26 +107,26 @@ function sourceValue(source: AnalyticsEvent['source'], key: 'sourcePageType' | '
   return safeString(source?.[key]);
 }
 
-function payloadString(event: AnalyticsEvent, key: string): string {
+function payloadString(event: AnalyticsEngineSourceEvent, key: string): string {
   const payload = event.payload as unknown as Record<string, unknown>;
   return safeString(payload[key]);
 }
 
-function payloadNumber(event: AnalyticsEvent, key: string): { value: number; present: number } {
+function payloadNumber(event: AnalyticsEngineSourceEvent, key: string): { value: number; present: number } {
   const payload = event.payload as unknown as Record<string, unknown>;
   const value = payload[key];
   const present = typeof value === 'number' && Number.isFinite(value) ? 1 : 0;
   return { value: present ? safeNumber(value) : 0, present };
 }
 
-function payloadCount(event: AnalyticsEvent, key: string): { value: number; present: number } {
+function payloadCount(event: AnalyticsEngineSourceEvent, key: string): { value: number; present: number } {
   const payload = event.payload as unknown as Record<string, unknown>;
   const value = payload[key];
   const present = typeof value === 'number' && Number.isInteger(value) && value >= 0 ? 1 : 0;
   return { value: present ? safeCount(value) : 0, present };
 }
 
-function payloadBoolean(event: AnalyticsEvent, key: string): { value: number; present: number } {
+function payloadBoolean(event: AnalyticsEngineSourceEvent, key: string): { value: number; present: number } {
   const payload = event.payload as unknown as Record<string, unknown>;
   const value = payload[key];
   return typeof value === 'boolean' ? { value: value ? 1 : 0, present: 1 } : { value: 0, present: 0 };
@@ -119,7 +136,7 @@ function payloadBoolean(event: AnalyticsEvent, key: string): { value: number; pr
  * Maps canonical validated event → stable Analytics Engine schema.
  * `payloadJson` contains only already-validated event-specific fields.
  */
-export function mapCloudflareAnalyticsEngineEvent(event: AnalyticsEvent): AnalyticsEngineDataPoint {
+export function mapCloudflareAnalyticsEngineEvent(event: AnalyticsEngineSourceEvent): AnalyticsEngineDataPoint {
   const price = payloadNumber(event, 'price');
   const originalPrice = payloadNumber(event, 'originalPrice');
   const inStock = payloadBoolean(event, 'inStock');
@@ -132,13 +149,18 @@ export function mapCloudflareAnalyticsEngineEvent(event: AnalyticsEvent): Analyt
   // fields in separate blobs and reject total blob size overflow; nothing raw.
   const payloadJson = JSON.stringify(event.payload ?? {});
 
+  // Schema v1 rows keep their original slot meanings. v2 reuses blob3 for the
+  // closed traffic-source category and blob6 for the coarse country. Old rows
+  // stay `double1 = 1`, so dashboard/SQL readers treat them as `unknown`.
+  const legacy = event.schemaVersion === 1;
+
   const blobs = [
     event.eventName,
     event.eventId,
-    event.eventTime,
+    legacy ? safeString(event.eventTime) : (event.attribution?.trafficSource ?? 'unknown'),
     safeString(event.page.path),
     safeString(event.page.locale),
-    event.page.currency,
+    legacy ? event.page.currency : (event.attribution?.country ?? 'unknown'),
     safeString(event.page.viewport),
     sourceValue(event.source, 'sourcePageType'),
     sourceValue(event.source, 'sourceProductSlug'),
@@ -181,13 +203,20 @@ export function mapCloudflareAnalyticsEngineEvent(event: AnalyticsEvent): Analyt
 }
 
 export function sendCloudflareAnalyticsEngineEvent(
-  event: AnalyticsEvent,
-  binding: AnalyticsEngineBinding
+  event: AnalyticsEngineSourceEvent,
+  binding: AnalyticsEngineBinding,
+  options: SendCloudflareAnalyticsEngineEventOptions = {}
 ): void {
   // Defence in depth: callers aren’t trusted; re-sanitize + re-validate +
   // strip unknown fields before mapping. No retry.
-  const safeEvent = sanitizeAnalyticsEvent(event);
-  if (!validateAnalyticsEvent(safeEvent)) throw new Error('invalid_event');
-  const dataPoint = mapCloudflareAnalyticsEngineEvent(safeEvent);
+  const safeEvent = sanitizeAnalyticsEvent(event as AnalyticsEvent);
+  if (
+    !validateAnalyticsEvent(safeEvent, true, {
+      allowLegacySchema: options.allowLegacySchema,
+    })
+  ) {
+    throw new Error('invalid_event');
+  }
+  const dataPoint = mapCloudflareAnalyticsEngineEvent(safeEvent as AnalyticsEngineSourceEvent);
   binding.writeDataPoint(dataPoint);
 }

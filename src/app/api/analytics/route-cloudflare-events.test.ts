@@ -244,9 +244,11 @@ describe('Cloudflare Analytics Engine complete event integration', () => {
       expect(point.blobs).toHaveLength(20);
       expect(point.doubles).toHaveLength(14);
       expect(point.indexes).toHaveLength(1);
-      expect(point.doubles[0]).toBe(1); // schemaVersion
+      expect(point.doubles[0]).toBe(2); // schemaVersion
       expect(point.doubles.slice(1).every((value) => Number.isFinite(value))).toBe(true);
       expect(point.doubles.every((value) => value >= 0)).toBe(true);
+      expect(point.blobs[2]).toBe('direct'); // blob3 = trafficSource (no referrer/utm)
+      expect(point.blobs[5]).toBe('unknown'); // blob6 = country (no request.cf in this mock)
       expect(point.blobs[3]).toBe('/catalog'); // pagePath
       expect(point.blobs[3]).not.toMatch(/[?#]/);
       expect(point.blobs[20 - 1] ?? '').not.toMatch(/[?#]/); // canonicalPath, if present
@@ -297,12 +299,97 @@ describe('Cloudflare Analytics Engine complete event integration', () => {
     expect(product?.doubles[13]).toBe(0); // lowestInStockPricePresent=false
     expect(renderedOutput()).toBe(initialRenderedOutput); // no rendered output change
   });
+
+  it('reads country from request.cf, classifies source, and replaces forged client attribution', async () => {
+    const points: AnalyticsEngineDataPoint[] = [];
+    mocks.getOptionalRequestContext.mockReturnValue({
+      env: { ANALYTICS: { writeDataPoint: (point: AnalyticsEngineDataPoint) => { points.push(point); } } },
+      cf: { country: 'gb' },
+    });
+
+    const event: AnalyticsEvent = {
+      schemaVersion: 2,
+      eventId: 'test_event_attribution1',
+      eventName: 'search_query',
+      eventTime: new Date().toISOString(),
+      page: {
+        path: '/catalog',
+        locale: 'en',
+        currency: 'USD',
+        referrerHost: 'google.com',
+      },
+      source: { utmSource: 'pinterest' },
+      // Forged client attribution must be ignored entirely.
+      attribution: { country: 'US', trafficSource: 'direct' },
+      payload: {
+        querySanitized: 'charger',
+        resultCount: 1,
+        selectedCategory: 'all',
+        sort: 'featured',
+        sourcePage: '/catalog',
+        locale: 'en',
+      },
+    };
+
+    const req = new NextRequest('http://localhost/api/analytics', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-VoltEdge-Analytics-Consent': 'granted',
+        Origin: 'http://localhost',
+        'Sec-Fetch-Site': 'same-origin',
+      },
+      body: JSON.stringify(event),
+    });
+    const response = await POST(req);
+
+    expect(response.status).toBe(204);
+    const point = points[0];
+    expect(point.blobs[2]).toBe('pinterest'); // utm_source wins over the Google referrer
+    expect(point.blobs[5]).toBe('GB'); // normalized from request.cf.country
+    expect(point.blobs[2]).not.toBe('google.com'); // never the raw domain
+    expect(point.doubles[0]).toBe(2);
+  });
+
+  it('maps an invalid edge country to unknown without blocking the event', async () => {
+    const points: AnalyticsEngineDataPoint[] = [];
+    mocks.getOptionalRequestContext.mockReturnValue({
+      env: { ANALYTICS: { writeDataPoint: (point: AnalyticsEngineDataPoint) => { points.push(point); } } },
+      cf: { country: 'California' },
+    });
+
+    const event: AnalyticsEvent = {
+      schemaVersion: 2,
+      eventId: 'test_event_attribution2',
+      eventName: 'guide_view',
+      eventTime: new Date().toISOString(),
+      page: { path: '/guides/g', locale: 'en', currency: 'USD' },
+      payload: { guideSlug: 'g' },
+    };
+
+    const response = await POST(
+      new NextRequest('http://localhost/api/analytics', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-VoltEdge-Analytics-Consent': 'granted',
+          Origin: 'http://localhost',
+          'Sec-Fetch-Site': 'same-origin',
+        },
+        body: JSON.stringify(event),
+      })
+    );
+
+    expect(response.status).toBe(204);
+    expect(points[0].blobs[5]).toBe('unknown');
+    expect(points[0].blobs[2]).toBe('direct');
+  });
 });
 
 describe('rendered + privacy + query safety + provider failure + performance', () => {
   function validSearchEvent(): AnalyticsEvent {
     return {
-      schemaVersion: 1,
+      schemaVersion: 2,
       eventId: 'test_event_12345678',
       eventName: 'search_query',
       eventTime: new Date().toISOString(),
@@ -386,7 +473,7 @@ describe('rendered + privacy + query safety + provider failure + performance', (
     expect(queryPayload.sourcePage).toBe('/catalog'); // http(s) source is reduced to safe path
 
     const cta: AnalyticsEvent = {
-      schemaVersion: 1,
+      schemaVersion: 2,
       eventId: 'test_event_12345679',
       eventName: 'cta_click',
       eventTime: new Date().toISOString(),

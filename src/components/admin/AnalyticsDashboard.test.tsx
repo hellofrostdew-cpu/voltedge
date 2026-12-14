@@ -1,7 +1,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { AnalyticsView, percentChange, plural } from './AnalyticsDashboard';
+import { AnalyticsView, buildDelta, DELTA_MIN_PREVIOUS_EVENTS, percentChange, plural } from './AnalyticsDashboard';
 import { emptyAnalyticsSnapshot } from '@/lib/analytics/engine-query';
 import type { AnalyticsSnapshot } from '@/lib/analytics/engine-types';
 
@@ -20,11 +20,11 @@ function snapshot(overrides: Partial<AnalyticsSnapshot> = {}): AnalyticsSnapshot
     },
     lastEventAt: '2026-12-13T19:26:45.000Z',
     previousTotals: {
-      events: 10,
-      uniqueEventIds: 10,
-      affiliateClicks: 2,
-      productViews: 10,
-      guideViews: 1,
+      events: 40,
+      uniqueEventIds: 40,
+      affiliateClicks: 40,
+      productViews: 40,
+      guideViews: 40,
       ctaClicks: 1,
       searchQueries: 0,
       noResultSearches: 0,
@@ -68,6 +68,14 @@ function snapshot(overrides: Partial<AnalyticsSnapshot> = {}): AnalyticsSnapshot
         lastSeen: '2026-12-13T19:23:52.000Z',
       },
     ],
+    topCountries: [
+      { country: 'US', events: 6 },
+      { country: 'unknown', events: 2 },
+    ],
+    trafficSources: [
+      { source: 'google', events: 5 },
+      { source: 'direct', events: 4 },
+    ],
     ...overrides,
   };
 }
@@ -110,6 +118,12 @@ describe('AnalyticsView', () => {
     expect(html).toContain('zzz test query');
     expect(html).toContain('/guides/best-100w-macbook-charger');
     expect(html).toContain('Events over time');
+    expect(html).toContain('Top countries');
+    expect(html).toContain('Traffic sources');
+    expect(html).toContain('US');
+    expect(html).toContain('Google');
+    expect(html).toContain('Direct');
+    expect(html).toContain('Some Google visits appear as direct because Google strips referrers.');
   });
 
   it('marks partial snapshots', () => {
@@ -137,6 +151,8 @@ describe('AnalyticsView', () => {
     expect(html).toContain('No affiliate clicks in this window.');
     expect(html).toContain('No product views in this window.');
     expect(html).toContain('No guide views in this window.');
+    expect(html).toContain('No country data in this window.');
+    expect(html).toContain('No traffic-source data in this window.');
   });
 
   it('renders the range tabs with the active one pressed', () => {
@@ -171,10 +187,36 @@ describe('AnalyticsView', () => {
   it('renders the period-over-period delta badges on the KPIs', () => {
     const html = render();
 
-    // events 12 vs 10 => +20%; product views 8 vs 10 => -20%.
-    expect(html).toContain('+20%');
-    expect(html).toContain('-20%');
+    // With >=30 previous events per metric, percentages are shown.
+    // events 12 vs 40 => -70%; product views 8 vs 40 => -80%.
+    expect(html).toContain('-70%');
+    expect(html).toContain('-80%');
+    expect(html).toContain('-95%');
+    expect(html).toContain('-97%');
     expect(html).toContain('vs previous 24 hours');
+  });
+
+  it('shows absolute differences instead of percentages below 30 previous events', () => {
+    const defaultSnapshot = snapshot();
+    const html = render({
+      data: snapshot({
+        previousTotals: {
+          ...defaultSnapshot.previousTotals!,
+          events: 10,
+          affiliateClicks: 2,
+          productViews: 20,
+          guideViews: 0,
+        },
+      }),
+    });
+
+    expect(html).toContain('10 → 12 (+2)');
+    expect(html).toContain('2 → 2 (0)');
+    expect(html).toContain('20 → 8 (-12)');
+    expect(html).toContain('0 → 1 (+1)');
+    expect(html).toContain('Too few events for a reliable percentage');
+    expect(html).not.toContain('Infinity');
+    expect(html).not.toContain('NaN');
   });
 
   it('shows a dash when there is no previous window', () => {
@@ -225,5 +267,44 @@ describe('percentChange', () => {
 
   it('returns -100 when traffic drops to zero', () => {
     expect(percentChange(0, 10)).toBe(-100);
+  });
+});
+
+describe('buildDelta', () => {
+  it('uses percentages at or above the threshold', () => {
+    expect(buildDelta(60, DELTA_MIN_PREVIOUS_EVENTS, 'vs previous')).toMatchObject({
+      tone: 'positive',
+      label: '+100%',
+    });
+    expect(buildDelta(15, 30, 'vs previous')).toMatchObject({
+      tone: 'negative',
+      label: '-50%',
+    });
+  });
+
+  it('uses the absolute difference below the threshold', () => {
+    expect(buildDelta(4, 2, 'vs previous')).toMatchObject({
+      tone: 'neutral',
+      label: '2 → 4 (+2)',
+      title: 'Too few events for a reliable percentage',
+    });
+    expect(buildDelta(2, 4, 'vs previous').label).toBe('4 → 2 (-2)');
+    expect(buildDelta(4, 4, 'vs previous').label).toBe('4 → 4 (0)');
+  });
+
+  it('never shows a percentage when the previous window is zero', () => {
+    const delta = buildDelta(12, 0, 'vs previous');
+
+    expect(delta.label).toBe('0 → 12 (+12)');
+    expect(delta.label).not.toContain('%');
+    expect(delta.title).toBe('Too few events for a reliable percentage');
+  });
+
+  it('shows a dash when there is no previous window', () => {
+    expect(buildDelta(12, null, 'vs previous')).toMatchObject({
+      tone: 'unavailable',
+      label: '—',
+    });
+    expect(buildDelta(12, undefined, 'vs previous').label).toBe('—');
   });
 });

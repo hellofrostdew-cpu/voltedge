@@ -1,4 +1,6 @@
-export const ANALYTICS_SCHEMA_VERSION = 1 as const;
+import type { AnalyticsTrafficSource } from './attribution';
+
+export const ANALYTICS_SCHEMA_VERSION = 2 as const;
 
 export type AnalyticsEventName =
   | 'affiliate_click'
@@ -113,6 +115,13 @@ export type AnalyticsEventPayloadMap = {
 
 export type AnalyticsEventPayload<N extends AnalyticsEventName> = AnalyticsEventPayloadMap[N];
 
+export interface AnalyticsAttribution {
+  /** Coarse ISO-3166 alpha-2 (server-derived) or `unknown`; never city/region. */
+  country?: string;
+  /** Closed traffic-source category; the raw referrer domain is never stored. */
+  trafficSource?: AnalyticsTrafficSource;
+}
+
 export interface AnalyticsEventEnvelope<N extends AnalyticsEventName, P extends AnalyticsEventPayloadMap[N]> {
   schemaVersion: typeof ANALYTICS_SCHEMA_VERSION;
   eventId: string;
@@ -120,6 +129,8 @@ export interface AnalyticsEventEnvelope<N extends AnalyticsEventName, P extends 
   eventTime: string;
   page: AnalyticsPageContext;
   source?: AnalyticsSourceContext;
+  /** Server-only enrichment. Client-supplied values are replaced in /api/analytics. */
+  attribution?: AnalyticsAttribution;
   payload: P;
 }
 

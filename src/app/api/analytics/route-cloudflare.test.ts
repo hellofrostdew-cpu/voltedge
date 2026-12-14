@@ -18,7 +18,7 @@ vi.mock('@/lib/analytics/providers/cloudflare-analytics-engine', () => ({
 
 function event(eventId = 'event_cf_12345'): AnalyticsEvent {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     eventId,
     eventName: 'affiliate_click',
     eventTime: new Date().toISOString(),
@@ -78,6 +78,7 @@ describe('Cloudflare Analytics Engine route integration', () => {
       { writeDataPoint: (point: unknown) => void }
     ];
     expect(safeEvent.eventName).toBe('affiliate_click');
+    expect(safeEvent.attribution).toEqual({ country: 'unknown', trafficSource: 'direct' });
     expect(binding).toEqual({ writeDataPoint });
     expect(JSON.stringify(safeEvent)).not.toContain('person@example.com');
     expect(fetchMock).not.toHaveBeenCalled(); // no external HTTP call when native binding exists

@@ -15,7 +15,7 @@ vi.mock('@cloudflare/next-on-pages', () => ({ getOptionalRequestContext: mocks.g
 
 function affiliateEvent(overrides: Partial<AnalyticsEvent> = {}): AnalyticsEvent {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     eventId: 'event_12345678',
     eventName: 'affiliate_click',
     eventTime: '2026-12-10T00:00:00.000Z',
@@ -33,6 +33,10 @@ function affiliateEvent(overrides: Partial<AnalyticsEvent> = {}): AnalyticsEvent
       sourceProductSlug: 'p',
       sourceGuideSlug: undefined,
       sourcePlacement: 'product-main',
+    },
+    attribution: {
+      country: 'US',
+      trafficSource: 'google',
     },
     payload: {
       productSlug: 'p',
@@ -64,7 +68,10 @@ describe('Cloudflare Analytics Engine event mapping', () => {
 
     expect(point.blobs[0]).toBe('affiliate_click');
     expect(point.blobs[1]).toBe('event_12345678');
+    expect(point.blobs[2]).toBe('google'); // blob3 = trafficSource (schema v2)
     expect(point.blobs[3]).toBe('/catalog/p');
+    expect(point.blobs[4]).toBe('en');
+    expect(point.blobs[5]).toBe('US'); // blob6 = country (schema v2)
     expect(point.blobs[11]).toBe('p');
     expect(point.blobs[12]).toBe('desk-setup');
     expect(point.blobs[13]).toBe('product-main');
@@ -75,13 +82,67 @@ describe('Cloudflare Analytics Engine event mapping', () => {
     const payloadJson = JSON.parse(point.blobs[18] ?? '{}');
     expect(payloadJson).toMatchObject({ price: 20, originalPrice: 25, inStock: true, currency: 'USD' });
 
-    expect(point.doubles[0]).toBe(1); // schemaVersion
+    expect(point.doubles[0]).toBe(2); // schemaVersion
     expect(point.doubles[1]).toBe(20); // price
     expect(point.doubles[2]).toBe(1); // pricePresent
     expect(point.doubles[3]).toBe(25); // originalPrice
     expect(point.doubles[4]).toBe(1); // originalPricePresent
     expect(point.doubles[5]).toBe(1); // inStock
     expect(point.doubles[6]).toBe(1); // inStockPresent
+  });
+
+  it('missing attribution falls back to unknown in blob3/blob6, never old slots', () => {
+    const event = affiliateEvent();
+    delete (event as { attribution?: unknown }).attribution;
+    const point = mapCloudflareAnalyticsEngineEvent(event);
+
+    expect(point.blobs).toHaveLength(20);
+    expect(point.blobs[2]).toBe('unknown');
+    expect(point.blobs[5]).toBe('unknown');
+    expect(point.blobs[2]).not.toBe(event.eventTime);
+    expect(point.blobs[5]).not.toBe('USD');
+    expect(point.doubles[0]).toBe(2);
+  });
+
+  it('pins schema v2 field positions and blob/double lengths', () => {
+    expect(CLOUDFLARE_ANALYTICS_ENGINE_BLOBS).toHaveLength(20);
+    expect(CLOUDFLARE_ANALYTICS_ENGINE_DOUBLES).toHaveLength(14);
+    expect(CLOUDFLARE_ANALYTICS_ENGINE_BLOBS[2]).toBe('trafficSource');
+    expect(CLOUDFLARE_ANALYTICS_ENGINE_BLOBS[5]).toBe('country');
+    expect(CLOUDFLARE_ANALYTICS_ENGINE_BLOBS).not.toContain('eventTime');
+    expect(CLOUDFLARE_ANALYTICS_ENGINE_BLOBS).not.toContain('pageCurrency');
+    expect(CLOUDFLARE_ANALYTICS_ENGINE_DOUBLES[0]).toBe('schemaVersion');
+  });
+
+  it('maps a schema v1 event with its original slots for the transition Worker', () => {
+    const legacy = {
+      ...affiliateEvent(),
+      schemaVersion: 1,
+      eventTime: '2026-12-10T00:00:00.000Z',
+    } as unknown as AnalyticsEvent;
+
+    const point = mapCloudflareAnalyticsEngineEvent(legacy);
+
+    expect(point.blobs).toHaveLength(20);
+    expect(point.blobs[2]).toBe('2026-12-10T00:00:00.000Z'); // original blob3
+    expect(point.blobs[5]).toBe('USD'); // original blob6
+    expect(point.doubles[0]).toBe(1); // schemaVersion stays v1
+    expect(point.blobs[2]).not.toBe('google');
+    expect(point.blobs[5]).not.toBe('US');
+  });
+
+  it('strict send rejects v1 by default, while the Worker compatibility option accepts it', () => {
+    const legacy = {
+      ...affiliateEvent(),
+      schemaVersion: 1,
+    } as unknown as AnalyticsEvent;
+    const writeDataPoint = vi.fn();
+
+    expect(() => sendCloudflareAnalyticsEngineEvent(legacy, { writeDataPoint })).toThrow('invalid_event');
+    expect(writeDataPoint).not.toHaveBeenCalled();
+
+    sendCloudflareAnalyticsEngineEvent(legacy, { writeDataPoint }, { allowLegacySchema: true });
+    expect(writeDataPoint).toHaveBeenCalledTimes(1);
   });
 
   it('absent numeric fields use 0 + separate presence flag; not invented values', () => {

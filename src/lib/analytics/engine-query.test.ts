@@ -66,6 +66,17 @@ const GUIDE_ROWS = [
   { path: '/guides/best-100w-macbook-charger', views: '1', lastSeen: '2026-12-13 19:23:52' },
 ];
 
+const COUNTRY_ROWS = [
+  { country: 'US', events: '6' },
+  { country: 'unknown', events: '2' },
+];
+
+const SOURCE_ROWS = [
+  { source: 'google', events: '5' },
+  { source: 'direct', events: '4' },
+  { source: 'unknown', events: '2' },
+];
+
 const PREVIOUS_TOTALS_ROWS = [
   { eventName: 'product_view', events: '5', uniqueEventIds: '5', lastSeen: '2026-12-12 18:00:00' },
   { eventName: 'affiliate_click', events: '1', uniqueEventIds: '1', lastSeen: '2026-12-12 17:00:00' },
@@ -82,6 +93,8 @@ function rowsFor(sql: string): unknown[] {
   if (sql.includes("blob1 = 'product_view'")) return PRODUCT_ROWS;
   if (sql.includes("'search_no_results'")) return SEARCH_ROWS;
   if (sql.includes("blob1 = 'guide_view'")) return GUIDE_ROWS;
+  if (sql.includes('GROUP BY country')) return COUNTRY_ROWS;
+  if (sql.includes('GROUP BY source')) return SOURCE_ROWS;
   throw new Error(`Unexpected analytics query: ${sql}`);
 }
 
@@ -134,6 +147,10 @@ describe('analytics range + query builder', () => {
     expect(queries.previousTotals).toContain("timestamp < NOW() - INTERVAL '24' HOUR");
     expect(queries.timeline).toContain("INTERVAL '1' HOUR");
     expect(queries.affiliateClicks).toContain("blob1 = 'affiliate_click'");
+    expect(queries.topCountries).toContain("if(double1 = 2, blob6, 'unknown') AS country");
+    expect(queries.topCountries).toContain("INTERVAL '24' HOUR");
+    expect(queries.trafficSources).toContain("if(double1 = 2, blob3, 'unknown') AS source");
+    expect(queries.trafficSources).toContain("INTERVAL '24' HOUR");
 
     const daily = buildAnalyticsQueries('voltedge_prod', '7d');
     expect(daily.totals).toContain("INTERVAL '7' DAY");
@@ -220,8 +237,17 @@ describe('getAnalyticsSnapshot', () => {
       path: '/guides/best-100w-macbook-charger',
       views: 1,
     });
+    expect(snapshot.topCountries).toEqual([
+      { country: 'US', events: 6 },
+      { country: 'unknown', events: 2 },
+    ]);
+    expect(snapshot.trafficSources).toEqual([
+      { source: 'google', events: 5 },
+      { source: 'direct', events: 4 },
+      { source: 'unknown', events: 2 },
+    ]);
 
-    expect(fetchMock).toHaveBeenCalledTimes(7);
+    expect(fetchMock).toHaveBeenCalledTimes(9);
     const headers = (fetchMock.mock.calls[0][1] as RequestInit).headers as Record<string, string>;
     expect(headers.Authorization).toBe(`Bearer ${TOKEN}`);
     expect((fetchMock.mock.calls[0][1] as RequestInit).body).toContain('FROM voltedge_prod');
@@ -272,9 +298,9 @@ describe('getAnalyticsSnapshot', () => {
 
     await getAnalyticsSnapshot('24h');
     await getAnalyticsSnapshot('24h');
-    expect(fetchMock).toHaveBeenCalledTimes(7);
+    expect(fetchMock).toHaveBeenCalledTimes(9);
 
     await getAnalyticsSnapshot('24h', { refresh: true });
-    expect(fetchMock).toHaveBeenCalledTimes(14);
+    expect(fetchMock).toHaveBeenCalledTimes(18);
   });
 });

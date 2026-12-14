@@ -1,8 +1,10 @@
 import { getAnalyticsProvider } from './provider';
 import { isAnalyticsConsentGranted } from './consent';
+import { isAnalyticsTrafficSource, normalizeCountry } from './attribution';
 import {
   ANALYTICS_SCHEMA_VERSION,
   type AffiliateClickPayload,
+  type AnalyticsAttribution,
   type AnalyticsEvent,
   type AnalyticsEventName,
   type AnalyticsEventPayloadMap,
@@ -91,6 +93,17 @@ function safeSource(source: AnalyticsSourceContext | undefined): AnalyticsSource
     utmCampaign: safeOptionalString(source.utmCampaign),
   };
   return Object.values(cleaned).some(Boolean) ? cleaned : undefined;
+}
+
+/** Coarse attribution only: ISO-2 country + closed source category. Never city/region or a raw domain. */
+function safeAttribution(attribution: AnalyticsAttribution | undefined): AnalyticsAttribution | undefined {
+  if (!attribution) return undefined;
+  const country = attribution.country === undefined ? undefined : normalizeCountry(attribution.country);
+  const trafficSource = isAnalyticsTrafficSource(attribution.trafficSource)
+    ? attribution.trafficSource
+    : undefined;
+  if (country === undefined && trafficSource === undefined) return undefined;
+  return { country, trafficSource };
 }
 
 function eventId(): string {
@@ -247,15 +260,35 @@ function containsPiiKeys(value: unknown, seen = new WeakSet<object>()): boolean 
   return false;
 }
 
+export interface ValidateAnalyticsEventOptions {
+  /**
+   * Temporary ingestion-transition switch. When true, schema v1 events are
+   * accepted so the Ingest Worker can keep writing them while Pages is still
+   * on v1 or building. Pages `/api/analytics` keeps the default (strict v2).
+   */
+  allowLegacySchema?: boolean;
+}
+
 /** Runtime guard for all rendered + test events. Returns false; never throws. */
-export function validateAnalyticsEvent(event: AnalyticsEvent, checkPiiValues = true): boolean {
+export function validateAnalyticsEvent(
+  event: AnalyticsEvent,
+  checkPiiValues = true,
+  options: ValidateAnalyticsEventOptions = {}
+): boolean {
   try {
-    if (event.schemaVersion !== ANALYTICS_SCHEMA_VERSION) return false;
+    const legacyAllowed =
+      options.allowLegacySchema === true && (event.schemaVersion as number) === 1;
+    if (event.schemaVersion !== ANALYTICS_SCHEMA_VERSION && !legacyAllowed) return false;
     if (!isNonEmptyString(event.eventName)) return false;
     if (typeof event.eventId !== 'string' || !/^[A-Za-z0-9_-]{8,120}$/.test(event.eventId)) return false;
     if (!isNonEmptyString(event.eventTime) || Number.isNaN(Date.parse(event.eventTime))) return false;
     if (!event.page || !isNonEmptyString(event.page.path)) return false;
     if (!isNonEmptyString(event.page.locale) || event.page.currency !== 'USD') return false;
+    if (event.attribution) {
+      const { country, trafficSource } = event.attribution;
+      if (country !== undefined && !/^([A-Z]{2}|unknown)$/.test(country)) return false;
+      if (trafficSource !== undefined && !isAnalyticsTrafficSource(trafficSource)) return false;
+    }
     if (containsPiiKeys(event)) return false;
     if (
       checkPiiValues &&
@@ -334,18 +367,29 @@ export function validateAnalyticsEvent(event: AnalyticsEvent, checkPiiValues = t
   }
 }
 
+function readUrlUtmSource(): string | undefined {
+  if (typeof window === 'undefined') return undefined;
+  try {
+    const search = window.location?.search ?? '';
+    return safeOptionalString(new URLSearchParams(search).get('utm_source') ?? undefined);
+  } catch {
+    return undefined;
+  }
+}
+
 export function createAnalyticsEvent<N extends AnalyticsEventName>(
   eventName: N,
   payload: AnalyticsEventPayloadMap[N],
   source?: AnalyticsSourceContext
 ): AnalyticsEvent {
+  const utmSource = safeOptionalString(source?.utmSource) ?? readUrlUtmSource();
   return {
     schemaVersion: ANALYTICS_SCHEMA_VERSION,
     eventId: eventId(),
     eventName,
     eventTime: new Date().toISOString(),
     page: currentPage(),
-    source: safeSource(source),
+    source: safeSource({ ...(source ?? {}), utmSource }),
     payload: sanitizePayload(eventName, payload),
   } as unknown as AnalyticsEvent;
 }
@@ -368,6 +412,7 @@ export function sanitizeAnalyticsEvent(event: AnalyticsEvent): AnalyticsEvent {
       viewport: event.page.viewport,
     },
     source: safeSource(event.source),
+    attribution: safeAttribution(event.attribution),
     payload: sanitizePayload(event.eventName, event.payload),
   } as AnalyticsEvent;
 }

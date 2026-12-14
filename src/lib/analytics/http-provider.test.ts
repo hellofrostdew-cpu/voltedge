@@ -5,7 +5,7 @@ import type { AnalyticsEvent } from './types';
 
 function event(): AnalyticsEvent {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     eventId: 'event_12345678',
     eventName: 'affiliate_click',
     eventTime: new Date().toISOString(),

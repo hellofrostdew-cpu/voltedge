@@ -89,6 +89,14 @@ Notes:
 
 ## 5. Deploy
 
+> **Temporary schema transition compatibility (v2 rollout):** the Ingest Worker
+> currently accepts **both schema v1 and v2** events so deploys never drop events
+> while Pages is still on v1 or building. v2 rows use `double1 = 2` with
+> `blob3 = trafficSource` / `blob6 = country`; v1 rows keep their original mapping
+> (`double1 = 1`, `blob3 = eventTime`, `blob6 = pageCurrency`) and are read as
+> `unknown` by the dashboard/SQL. This dual-schema acceptance is **temporary**:
+> tighten the Worker to v2-only after **24–48 hours of clean v2 traffic**.
+
 ```bash
 cd workers/voltedge-analytics-ingest
 
@@ -193,7 +201,11 @@ API returns `401`/`403`. For automation, create a dedicated
 `Account Analytics Read` API token instead of reading the Wrangler file.
 
 Schema: 20 blobs + 14 doubles + 1 index. `double1` is `schemaVersion` (must be
-`1`); `blob2` is the random `eventId`; `blob1` is the event name.
+`2`); `blob2` is the random `eventId`; `blob1` is the event name; `blob3` is the
+closed traffic-source category and `blob6` is the coarse ISO-2 country. Rows
+written before v2 stored `eventTime` in `blob3` and `pageCurrency` in `blob6`; the
+dashboard reads those slots only when `double1 = 2` and otherwise reports
+`unknown`.
 
 ---
 

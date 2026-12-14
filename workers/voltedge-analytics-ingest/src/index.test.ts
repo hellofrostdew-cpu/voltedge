@@ -46,6 +46,23 @@ function makeEvent(
   page: Partial<AnalyticsEvent['page']> = {}
 ): AnalyticsEvent {
   return {
+    schemaVersion: 2,
+    eventId: crypto.randomUUID(),
+    eventName,
+    eventTime: new Date().toISOString(),
+    page: { ...basePage, ...page },
+    source: { sourcePageType: 'other', sourcePlacement: 'test' },
+    attribution: { country: 'US', trafficSource: 'google' },
+    payload,
+  } as unknown as AnalyticsEvent;
+}
+
+function makeLegacyEvent(
+  eventName: string,
+  payload: Record<string, unknown>,
+  page: Partial<AnalyticsEvent['page']> = {}
+): AnalyticsEvent {
+  return {
     schemaVersion: 1,
     eventId: crypto.randomUUID(),
     eventName,
@@ -241,15 +258,79 @@ describe('voltedge analytics ingest Worker — schema and sanitization', () => {
       expect(point.indexes).toEqual([eventName]);
       expect(point.blobs[0]).toBe(eventName);
       expect(point.blobs[1]).toBe(event.eventId);
-      expect(point.blobs[2]).toBe(event.eventTime);
+      expect(point.blobs[2]).toBe('google'); // blob3 = trafficSource
       expect(point.blobs[3]).toBe('/catalog');
       expect(point.blobs[4]).toBe('en');
-      expect(point.blobs[5]).toBe('USD');
-      expect(point.doubles[0]).toBe(1);
+      expect(point.blobs[5]).toBe('US'); // blob6 = country
+      expect(point.doubles[0]).toBe(2);
       expect(point.blobs[18]).not.toBe('');
       expect(point.blobs[18]).not.toBe('{}');
     });
   }
+
+  it('accepts a valid v1 event and writes the original v1 mapping with double1=1', async () => {
+    const event = makeLegacyEvent('guide_view', validPayloads.guide_view);
+    const response = await worker.fetch(makeRequest(event), envWith(binding));
+
+    expect(response.status).toBe(204);
+    expect(binding.attempts).toBe(1);
+    const point = binding.points[0];
+    expect(point.blobs).toHaveLength(20);
+    expect(point.doubles).toHaveLength(14);
+    expect(point.blobs[0]).toBe('guide_view');
+    expect(point.blobs[1]).toBe(event.eventId);
+    expect(point.blobs[2]).toBe(event.eventTime); // original v1 blob3
+    expect(point.blobs[3]).toBe('/catalog');
+    expect(point.blobs[4]).toBe('en');
+    expect(point.blobs[5]).toBe('USD'); // original v1 blob6
+    expect(point.doubles[0]).toBe(1); // schemaVersion stays v1
+  });
+
+  it('accepts a valid v2 event with trafficSource/country and double1=2', async () => {
+    const event = makeEvent('guide_view', validPayloads.guide_view);
+    event.attribution = { country: 'GB', trafficSource: 'pinterest' };
+    const response = await worker.fetch(makeRequest(event), envWith(binding));
+
+    expect(response.status).toBe(204);
+    const point = binding.points[0];
+    expect(point.blobs[2]).toBe('pinterest');
+    expect(point.blobs[5]).toBe('GB');
+    expect(point.doubles[0]).toBe(2);
+  });
+
+  it('rejects invalid v1 events without writing', async () => {
+    const event = makeLegacyEvent('affiliate_click', {
+      ...validPayloads.affiliate_click,
+      clickref: '',
+    });
+    const response = await worker.fetch(makeRequest(event), envWith(binding));
+
+    expect(response.status).toBe(400);
+    expect(binding.attempts).toBe(0);
+  });
+
+  it('preserves server-provided attribution through sanitization without re-deriving it', async () => {
+    const event = makeEvent('guide_view', validPayloads.guide_view);
+    event.attribution = { country: 'DE', trafficSource: 'pinterest' };
+    const response = await worker.fetch(makeRequest(event), envWith(binding));
+
+    expect(response.status).toBe(204);
+    const point = binding.points[0];
+    expect(point.blobs[2]).toBe('pinterest');
+    expect(point.blobs[5]).toBe('DE');
+    expect(point.doubles[0]).toBe(2);
+  });
+
+  it('falls back to unknown for missing attribution', async () => {
+    const event = makeEvent('guide_view', validPayloads.guide_view);
+    delete (event as { attribution?: unknown }).attribution;
+    const response = await worker.fetch(makeRequest(event), envWith(binding));
+
+    expect(response.status).toBe(204);
+    const point = binding.points[0];
+    expect(point.blobs[2]).toBe('unknown');
+    expect(point.blobs[5]).toBe('unknown');
+  });
 
   it('preserves affiliate click source, clickref, placement and presence flags', async () => {
     const event = makeEvent('affiliate_click', validPayloads.affiliate_click);
@@ -349,7 +430,7 @@ describe('voltedge analytics ingest Worker — schema and sanitization', () => {
   });
 
   it('rejects a wrong schema version', async () => {
-    const event = { ...makeEvent('guide_view', validPayloads.guide_view), schemaVersion: 2 };
+    const event = { ...makeEvent('guide_view', validPayloads.guide_view), schemaVersion: 3 };
     const response = await worker.fetch(makeRequest(event), envWith(binding));
 
     expect(response.status).toBe(400);

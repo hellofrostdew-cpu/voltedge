@@ -112,7 +112,7 @@ Current provider slice includes tests for:
 ```text
 all 7 approved event types, rendered → /api/analytics → Cloudflare writeDataPoint
 20 blobs + 14 doubles + one index1
-schemaVersion + eventName + eventId + eventTime + page + source + payload
+schemaVersion (2) + eventName + eventId + page + source + attribution + payload
 event-specific payload + no unknown fields + no PII + no query/fragment
 no rendered output + no rendered leakage + no session replay + no conversion
 eventId no duplicate + no retry + no double counting
@@ -155,10 +155,10 @@ curl "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/analy
 ```text
 blob1  eventName
 blob2  eventId
-blob3  eventTime
+blob3  trafficSource
 blob4  pagePath
 blob5  pageLocale
-blob6  pageCurrency
+blob6  country
 blob7  pageViewport
 blob8  sourcePageType
 blob9  sourceProductSlug
@@ -174,6 +174,11 @@ blob18 querySanitized   // search_query + search_no_results
 blob19 payloadJson      // event-specific validated payload
 blob20 canonicalPath
 ```
+
+Schema v2 note: `blob3` holds the closed traffic-source category and `blob6` the
+coarse ISO-2 country. Rows written before v2 stored `eventTime` in `blob3` and
+`pageCurrency` (`USD`) in `blob6`; the dashboard guards reads with
+`if(double1 = 2, blob3/blob6, 'unknown')`.
 
 ```text
 double1  schemaVersion

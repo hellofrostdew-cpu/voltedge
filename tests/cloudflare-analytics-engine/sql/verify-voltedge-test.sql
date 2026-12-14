@@ -29,31 +29,34 @@ WHERE timestamp >= NOW() - INTERVAL '1' HOUR
 GROUP BY eventId, eventName
 HAVING COUNT() > 1;
 
-/* 4. Envelope schema checks. Expect all invalid counts = 0. */
+/* 4. Envelope schema checks (schema v2). Expect all invalid counts = 0. */
 SELECT
   SUM(_sample_interval) AS total,
   countIf(blob1 = '') AS missingEventName,
   countIf(blob2 = '') AS missingEventId,
-  countIf(blob3 = '') AS missingEventTime,
-  countIf(double1 != 1) AS wrongSchemaVersion,
+  countIf(blob3 = '') AS missingTrafficSource,
+  countIf(double1 != 2) AS wrongSchemaVersion,
   countIf(blob4 = '') AS missingPagePath,
   countIf(blob5 != 'en') AS nonTestLocale,
-  countIf(blob6 != 'USD') AS wrongCurrency,
+  countIf(blob6 = '') AS missingCountry,
   countIf(blob19 = '' OR blob19 = '{}') AS emptyPayloadJson
 FROM voltedge_test
-WHERE timestamp >= NOW() - INTERVAL '1' HOUR;
+WHERE timestamp >= NOW() - INTERVAL '1' HOUR
+  AND double1 = 2;
 
-/* 5. Event id + timestamp sample + safe rendered inspection. No PII. */
+/* 5. Event id + attribution sample + safe rendered inspection. No PII. */
 SELECT
   blob1 AS eventName,
   blob2 AS eventId,
-  blob3 AS eventTime,
+  blob3 AS trafficSource,
+  blob6 AS country,
   timestamp AS providerTimestamp,
   blob4 AS pagePath,
   blob20 AS canonicalPath,
   blob19 AS payloadJson
 FROM voltedge_test
 WHERE timestamp >= NOW() - INTERVAL '1' HOUR
+  AND double1 = 2
 ORDER BY timestamp DESC
 LIMIT 20;
 

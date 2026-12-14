@@ -3,6 +3,7 @@ import { sha256Hex } from '@/lib/auth';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { getClientIp } from '@/lib/request-ip';
 import { sanitizeAnalyticsEvent, validateAnalyticsEvent } from '@/lib/analytics/track-event';
+import { classifyTrafficSource, normalizeCountry } from '@/lib/analytics/attribution';
 import { serverDiagnostics } from '@/lib/analytics/server-diagnostic';
 import {
   getCloudflareAnalyticsEngineBinding,
@@ -63,6 +64,19 @@ function upstreamUrl(raw: string): string | null {
     return url.protocol === 'https:' ? url.toString() : null;
   } catch {
     return null;
+  }
+}
+
+/** Reads the coarse edge country from Cloudflare; `undefined` outside the edge. */
+async function readEdgeCountry(): Promise<unknown> {
+  try {
+    // Lazy + optional so ordinary Node/test SSR never requires the CF runtime.
+    const cloudflare = (await import('@cloudflare/next-on-pages')) as {
+      getOptionalRequestContext?: () => { cf?: { country?: unknown } } | undefined;
+    };
+    return cloudflare.getOptionalRequestContext?.()?.cf?.country;
+  } catch {
+    return undefined;
   }
 }
 
@@ -205,16 +219,45 @@ export async function POST(req: NextRequest) {
     return reject(400, 'invalid_sanitized_event', candidate.eventName, candidate.eventId);
   }
 
+  // Server-only attribution. The client-supplied `attribution` (if any) is
+  // replaced wholesale, so a forged country/source can never be stored. Country
+  // comes from the Cloudflare edge (`request.cf.country`), never the browser or
+  // the ingest Worker.
+  const edgeCountry = await readEdgeCountry();
+
+  let siteHost: string | undefined;
+  try {
+    siteHost = new URL(req.url).hostname;
+  } catch {
+    siteHost = undefined;
+  }
+
+  const attributed: AnalyticsEvent = {
+    ...safeEvent,
+    attribution: {
+      country: normalizeCountry(edgeCountry),
+      trafficSource: classifyTrafficSource({
+        referrerHost: safeEvent.page.referrerHost,
+        utmSource: safeEvent.source?.utmSource,
+        siteHost,
+      }),
+    },
+  };
+  if (!validateAnalyticsEvent(attributed)) {
+    serverDiagnostics.rejectedInvalid += 1;
+    return reject(400, 'invalid_sanitized_event', candidate.eventName, candidate.eventId);
+  }
+
   // `validated` counts fully validated + accepted; `forwarded` increments
   // separately only on upstream acceptance. No production event is generated here.
   serverDiagnostics.validated += 1;
 
   try {
-    await forwardToProvider(safeEvent);
+    await forwardToProvider(attributed);
   } catch {
     // `forwardToProvider` already records a safe `providerErrors` diagnostic.
     // Event response remains safe; no raw provider error is echoed.
-    return reject(503, 'provider_unavailable', safeEvent.eventName, safeEvent.eventId);
+    return reject(503, 'provider_unavailable', attributed.eventName, attributed.eventId);
   }
 
   return new NextResponse(null, { status: 204 });

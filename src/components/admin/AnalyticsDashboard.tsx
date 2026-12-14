@@ -9,14 +9,16 @@ import {
   BookOpen,
   Download,
   Eye,
+  Globe2,
   MousePointerClick,
   RefreshCw,
   Search,
   Settings2,
+  Share2,
   Store,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Banner, Button, PageHeader, Panel, StatCard, adminFetch } from '@/components/admin/ui';
+import { Banner, Button, PageHeader, Panel, StatCard, adminFetch, type StatDelta } from '@/components/admin/ui';
 import { analyticsCsvFilename, buildAnalyticsCsv, hasExportableRows } from '@/lib/analytics/csv';
 import {
   ANALYTICS_RANGES,
@@ -58,6 +60,46 @@ export function percentChange(
   return Math.round(((current - previous) / previous) * 100);
 }
 
+/** Minimum previous-window events per metric before a percentage is meaningful. */
+export const DELTA_MIN_PREVIOUS_EVENTS = 30;
+
+/**
+ * Builds the KPI badge. Below 30 previous events we show the absolute change
+ * (`2 → 4 (+2)`) instead of a noisy percentage.
+ */
+export function buildDelta(
+  current: number,
+  previous: number | null | undefined,
+  comparisonTitle: string
+): StatDelta {
+  if (previous === null || previous === undefined) {
+    return { tone: 'unavailable', label: '—', title: comparisonTitle };
+  }
+
+  if (previous < DELTA_MIN_PREVIOUS_EVENTS) {
+    const diff = current - previous;
+    const sign = diff > 0 ? '+' : diff < 0 ? '-' : '';
+    return {
+      tone: 'neutral',
+      label: `${formatNumber(previous)} → ${formatNumber(current)} (${sign}${formatNumber(
+        Math.abs(diff)
+      )})`,
+      title: 'Too few events for a reliable percentage',
+    };
+  }
+
+  const change = percentChange(current, previous);
+  if (change === null) {
+    return { tone: 'unavailable', label: '—', title: comparisonTitle };
+  }
+
+  return {
+    tone: change > 0 ? 'positive' : change < 0 ? 'negative' : 'neutral',
+    label: `${change > 0 ? '+' : ''}${change}%`,
+    title: comparisonTitle,
+  };
+}
+
 function formatDateTime(value: string | null): string {
   if (!value) return '—';
   const date = new Date(value);
@@ -85,6 +127,11 @@ function formatBucket(value: string, range: AnalyticsRange): string {
 function humanizeEvent(value: string): string {
   const label = value.replace(/_/g, ' ').trim();
   return label ? label.charAt(0).toUpperCase() + label.slice(1) : 'Unknown';
+}
+
+function humanizeSource(value: string): string {
+  if (!value) return 'Unknown';
+  return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
 function truncateSlug(value: string, max = 44): string {
@@ -281,30 +328,33 @@ export function AnalyticsView({
               value={formatNumber(totals.events)}
               hint={`${formatNumber(totals.uniqueEventIds)} unique event IDs`}
               tone="sky"
-              delta={{
-                change: percentChange(totals.events, previous?.events),
-                title: comparisonTitle('Total events', previous?.events),
-              }}
+              delta={buildDelta(
+                totals.events,
+                previous?.events,
+                comparisonTitle('Total events', previous?.events)
+              )}
             />
             <StatCard
               label="Affiliate clicks"
               value={formatNumber(totals.affiliateClicks)}
               hint={data.lastEventAt ? `Last event ${formatDateTime(data.lastEventAt)}` : 'No events yet'}
               tone="emerald"
-              delta={{
-                change: percentChange(totals.affiliateClicks, previous?.affiliateClicks),
-                title: comparisonTitle('Affiliate clicks', previous?.affiliateClicks),
-              }}
+              delta={buildDelta(
+                totals.affiliateClicks,
+                previous?.affiliateClicks,
+                comparisonTitle('Affiliate clicks', previous?.affiliateClicks)
+              )}
             />
             <StatCard
               label="Product views"
               value={formatNumber(totals.productViews)}
               hint={plural(totals.ctaClicks, 'CTA click')}
               tone="violet"
-              delta={{
-                change: percentChange(totals.productViews, previous?.productViews),
-                title: comparisonTitle('Product views', previous?.productViews),
-              }}
+              delta={buildDelta(
+                totals.productViews,
+                previous?.productViews,
+                comparisonTitle('Product views', previous?.productViews)
+              )}
             />
             <StatCard
               label="Guide views"
@@ -313,10 +363,11 @@ export function AnalyticsView({
                 totals.noResultSearches
               )} empty`}
               tone="sky"
-              delta={{
-                change: percentChange(totals.guideViews, previous?.guideViews),
-                title: comparisonTitle('Guide views', previous?.guideViews),
-              }}
+              delta={buildDelta(
+                totals.guideViews,
+                previous?.guideViews,
+                comparisonTitle('Guide views', previous?.guideViews)
+              )}
             />
           </div>
 
@@ -609,6 +660,58 @@ export function AnalyticsView({
                   ))}
                 </ul>
               )}
+            </Panel>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+            <Panel>
+              <PanelTitle icon={<Globe2 className="h-4 w-4 text-sky-400" />}>
+                Top countries
+              </PanelTitle>
+              {data.topCountries.length === 0 ? (
+                <EmptyState>No country data in this window.</EmptyState>
+              ) : (
+                <ul className="divide-y divide-slate-800/80">
+                  {data.topCountries.map((row) => (
+                    <li
+                      key={row.country}
+                      className="flex items-center justify-between gap-3 px-5 py-3"
+                    >
+                      <span className="truncate text-[11px] font-semibold text-slate-300">
+                        {row.country}
+                      </span>
+                      <span className="shrink-0 text-[11px] font-extrabold text-sky-300">
+                        {formatNumber(row.events)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Panel>
+
+            <Panel>
+              <PanelTitle icon={<Share2 className="h-4 w-4 text-purple-400" />}>
+                Traffic sources
+              </PanelTitle>
+              {data.trafficSources.length === 0 ? (
+                <EmptyState>No traffic-source data in this window.</EmptyState>
+              ) : (
+                <ul className="divide-y divide-slate-800/80">
+                  {data.trafficSources.map((row) => (
+                    <li key={row.source} className="flex items-center justify-between gap-3 px-5 py-3">
+                      <span className="truncate text-[11px] font-semibold text-slate-300">
+                        {humanizeSource(row.source)}
+                      </span>
+                      <span className="shrink-0 text-[11px] font-extrabold text-purple-300">
+                        {formatNumber(row.events)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="border-t border-slate-800 px-5 py-3 text-[10px] leading-relaxed text-slate-500">
+                Some Google visits appear as direct because Google strips referrers.
+              </p>
             </Panel>
           </div>
 

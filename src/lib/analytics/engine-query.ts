@@ -10,6 +10,7 @@ import {
   AnalyticsQueryError,
   isAnalyticsRange,
   type AnalyticsAffiliateRow,
+  type AnalyticsCountryRow,
   type AnalyticsEventTotal,
   type AnalyticsGuideRow,
   type AnalyticsProductRow,
@@ -18,6 +19,7 @@ import {
   type AnalyticsStoreRow,
   type AnalyticsTimelinePoint,
   type AnalyticsTotals,
+  type AnalyticsTrafficSourceRow,
 } from './engine-types';
 
 export * from './engine-types';
@@ -50,7 +52,9 @@ export type AnalyticsQueryKey =
   | 'affiliateClicks'
   | 'productViews'
   | 'searches'
-  | 'guides';
+  | 'guides'
+  | 'topCountries'
+  | 'trafficSources';
 
 export function buildAnalyticsQueries(
   dataset: string,
@@ -129,6 +133,24 @@ WHERE blob1 = 'guide_view' AND ${window}
 GROUP BY path
 ORDER BY views DESC
 LIMIT 20`,
+
+    // Schema v2 only (`double1 = 2`). Old rows stored eventTime in blob3 and
+    // pageCurrency (`USD`) in blob6, so those values must never be read as a
+    // traffic source or country; they collapse to `unknown`.
+    topCountries: `SELECT if(double1 = 2, blob6, 'unknown') AS country,
+       sum(_sample_interval) AS events
+FROM ${dataset}
+WHERE ${window}
+GROUP BY country
+ORDER BY events DESC
+LIMIT 10`,
+
+    trafficSources: `SELECT if(double1 = 2, blob3, 'unknown') AS source,
+       sum(_sample_interval) AS events
+FROM ${dataset}
+WHERE ${window}
+GROUP BY source
+ORDER BY events DESC`,
   };
 }
 
@@ -297,6 +319,8 @@ export function emptyAnalyticsSnapshot(
     topStores: [],
     searches: { top: [], noResults: [] },
     guides: [],
+    topCountries: [],
+    trafficSources: [],
   };
 }
 
@@ -336,6 +360,8 @@ export async function getAnalyticsSnapshot(
     productsResult,
     searchesResult,
     guidesResult,
+    countriesResult,
+    sourcesResult,
   ] = await Promise.allSettled([
     runQuery(queries.totals, config),
     runQuery(queries.previousTotals, config),
@@ -344,6 +370,8 @@ export async function getAnalyticsSnapshot(
     runQuery(queries.productViews, config),
     runQuery(queries.searches, config),
     runQuery(queries.guides, config),
+    runQuery(queries.topCountries, config),
+    runQuery(queries.trafficSources, config),
   ]);
 
   // Without the event totals there is nothing meaningful to render.
@@ -356,6 +384,8 @@ export async function getAnalyticsSnapshot(
     productsResult,
     searchesResult,
     guidesResult,
+    countriesResult,
+    sourcesResult,
   ].some((result) => result.status === 'rejected');
 
   const previousTotals: AnalyticsTotals | null =
@@ -462,6 +492,26 @@ export async function getAnalyticsSnapshot(
           .filter((row) => Boolean(row.path))
       : [];
 
+  const topCountries: AnalyticsCountryRow[] =
+    countriesResult.status === 'fulfilled'
+      ? countriesResult.value
+          .map((row) => ({
+            country: asString(row.country) || 'unknown',
+            events: asNumber(row.events),
+          }))
+          .filter((row) => row.events > 0)
+      : [];
+
+  const trafficSources: AnalyticsTrafficSourceRow[] =
+    sourcesResult.status === 'fulfilled'
+      ? sourcesResult.value
+          .map((row) => ({
+            source: asString(row.source) || 'unknown',
+            events: asNumber(row.events),
+          }))
+          .filter((row) => row.events > 0)
+      : [];
+
   const snapshot: AnalyticsSnapshot = {
     configured: true,
     range,
@@ -477,6 +527,8 @@ export async function getAnalyticsSnapshot(
     topStores,
     searches,
     guides,
+    topCountries,
+    trafficSources,
   };
 
   cache.set(range, { expiresAt: Date.now() + CACHE_TTL_MS, snapshot });
