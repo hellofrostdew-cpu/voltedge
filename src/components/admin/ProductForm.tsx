@@ -16,6 +16,10 @@ import {
 import { Product, ProductCategory, ReviewStatus, StoreOffer } from '@/types/product';
 import { slugify, formatDecimalForInput, parseDecimal } from '@/lib/utils';
 import { computeOfferDiscount } from '@/lib/pricing';
+import {
+  resolvePriceCheckedAt,
+  toPriceCheckedDateInput,
+} from '@/lib/products/utils';
 import { VIDEO_HINT, parseVideoUrl } from '@/lib/video';
 import { SafeImage } from '@/components/ui/SafeImage';
 import { VideoEmbed } from '@/components/ui/VideoEmbed';
@@ -72,6 +76,7 @@ interface Draft {
   reviewStatus: ReviewStatus;
   sourceUrl: string;
   lastFetchedAt: string;
+  priceCheckedAt: string;
   fetchWarnings: string[];
   promoCode: string;
   customDiscountBadge: string;
@@ -130,6 +135,7 @@ function toDraft(product?: Product | null): Draft {
       reviewStatus: 'published',
       sourceUrl: '',
       lastFetchedAt: '',
+      priceCheckedAt: toPriceCheckedDateInput(new Date().toISOString()),
       fetchWarnings: [],
       promoCode: '',
       customDiscountBadge: '',
@@ -169,6 +175,7 @@ function toDraft(product?: Product | null): Draft {
     reviewStatus: product.reviewStatus ?? 'published',
     sourceUrl: product.sourceUrl ?? '',
     lastFetchedAt: product.lastFetchedAt ?? '',
+    priceCheckedAt: toPriceCheckedDateInput(product.priceCheckedAt),
     fetchWarnings: product.fetchWarnings ?? [],
     promoCode: product.promoCode ?? '',
     customDiscountBadge: product.customDiscountBadge ?? '',
@@ -230,6 +237,7 @@ export function ProductForm({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [videoInfo, setVideoInfo] = useState<string | null>(null);
+  const [priceDateTouched, setPriceDateTouched] = useState(false);
 
   const firstImage = useMemo(
     () => draft.images.map((line) => line.trim()).filter(Boolean)[0] ?? '',
@@ -373,6 +381,14 @@ export function ProductForm({
     const payload = toPayload(draft, reviewStatus);
     if (!payload.slug) payload.slug = slugify(draft.name);
 
+    payload.priceCheckedAt = resolvePriceCheckedAt({
+      isNew: !product,
+      original: product,
+      nextOffers: payload.offers as Array<{ price: number; originalPrice?: number }>,
+      manualDate: draft.priceCheckedAt,
+      manualDateTouched: priceDateTouched,
+    });
+
     setBusy(true);
     const result = product
       ? await adminFetch<{ product: Product }>(`/api/admin/products/${encodeURIComponent(product.id)}`, {
@@ -474,6 +490,21 @@ export function ProductForm({
             step="1"
             value={draft.reviewCount}
             onChange={(event) => set('reviewCount', event.target.value)}
+          />
+        </Field>
+
+        <Field
+          label="Price last checked"
+          hint="optional manual override — auto-updates when an offer price changes"
+          className="sm:col-span-2"
+        >
+          <TextInput
+            type="date"
+            value={draft.priceCheckedAt}
+            onChange={(event) => {
+              set('priceCheckedAt', event.target.value);
+              setPriceDateTouched(true);
+            }}
           />
         </Field>
 

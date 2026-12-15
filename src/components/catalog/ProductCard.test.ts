@@ -15,7 +15,7 @@ function offer(overrides: Partial<StoreOffer> = {}): StoreOffer {
   };
 }
 
-function product(offers: StoreOffer[]): Product {
+function product(offers: StoreOffer[], overrides: Partial<Product> = {}): Product {
   return {
     id: 'p1',
     slug: 'test-product',
@@ -27,6 +27,7 @@ function product(offers: StoreOffer[]): Product {
     offers,
     rating: 0,
     reviewCount: 0,
+    ...overrides,
   };
 }
 
@@ -109,5 +110,19 @@ describe('ProductCard accurate offer rendering', () => {
     const html = renderCard(noOfferProduct);
     expect(html).not.toContain('Save 50%');
     expect(html).not.toContain('SAVE50');
+  });
+
+  it('renders the checked date below the price when present', () => {
+    const html = renderCard(
+      product([offer({ storeName: 'Merchant US', price: 20 })], {
+        priceCheckedAt: '2026-12-15T12:00:00.000Z',
+      })
+    );
+
+    expect(html).toContain('· Merchant US · checked 15 Dec 2026');
+  });
+
+  it('renders no checked label for legacy products without a date', () => {
+    expect(renderCard(product([offer({ price: 20 })]))).not.toContain('checked');
   });
 });

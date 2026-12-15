@@ -32,7 +32,7 @@ function offer(overrides: Partial<StoreOffer> = {}): StoreOffer {
   };
 }
 
-function makeProduct(offers: StoreOffer[]): Product {
+function makeProduct(offers: StoreOffer[], overrides: Partial<Product> = {}): Product {
   return {
     id: 'p1',
     slug: 'test-product',
@@ -44,6 +44,7 @@ function makeProduct(offers: StoreOffer[]): Product {
     offers,
     rating: 0,
     reviewCount: 0,
+    ...overrides,
   };
 }
 
@@ -125,5 +126,20 @@ describe('ProductDetail accurate in-stock rendering + metadata', () => {
   it('generates availability SEO title without price when no in-stock offer exists', async () => {
     mocks.getProductBySlug.mockResolvedValue(makeProduct([offer({ price: 10, inStock: false })]));
     expect(await metadataTitle()).toBe('Test Product — Specs & Availability');
+  });
+
+  it('renders the checked date below the price when present', async () => {
+    mocks.getProductBySlug.mockResolvedValue(
+      makeProduct([offer({ storeName: 'Merchant US', price: 20 })], {
+        priceCheckedAt: '2026-12-15T12:00:00.000Z',
+      })
+    );
+    const html = await renderPage();
+    expect(html).toContain('· Merchant US · checked 15 Dec 2026');
+  });
+
+  it('renders no checked label for legacy products without a date', async () => {
+    mocks.getProductBySlug.mockResolvedValue(makeProduct([offer({ price: 20 })]));
+    expect(await renderPage()).not.toContain('checked');
   });
 });

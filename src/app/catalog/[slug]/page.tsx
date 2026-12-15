@@ -30,6 +30,7 @@ import { AffiliateLink } from '@/components/ui/AffiliateLink';
 import { SafeImage } from '@/components/ui/SafeImage';
 import { CouponBadge } from '@/components/ui/CouponBadge';
 import { VideoEmbed } from '@/components/ui/VideoEmbed';
+import { ProductPrice } from '@/components/product/ProductPrice';
 import { parseVideoUrl } from '@/lib/video';
 import { Badge } from '@/components/ui/Badge';
 import { RatingStars } from '@/components/ui/RatingStars';
@@ -232,6 +233,13 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                     'Check merchant availability for current stock and pricing.'
                   )}
                 </p>
+                {bestOffer ? (
+                  <ProductPrice
+                    storeName={bestOffer.storeName}
+                    priceCheckedAt={product.priceCheckedAt}
+                    className="mt-1"
+                  />
+                ) : null}
                 {bestOffer && product.customDiscountBadge && !product.promoCode && (
                   <p className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-400/10 px-2.5 py-1 text-[11px] font-bold text-amber-200">
                     🔥 {product.customDiscountBadge}

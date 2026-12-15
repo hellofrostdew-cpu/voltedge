@@ -69,6 +69,8 @@ export interface Product {
   sourceUrl?: string;
   /** Last time source data was fetched; ISO-8601. */
   lastFetchedAt?: string;
+  /** Last time the price was verified; ISO-8601. Missing on legacy products. */
+  priceCheckedAt?: string;
   /** Warnings captured during the last automated fetch. */
   fetchWarnings?: string[];
   createdAt?: string;

@@ -10,6 +10,7 @@ import { formatPrice, calculateDiscountPercentage } from '@/lib/utils';
 import { AffiliateLink } from '@/components/ui/AffiliateLink';
 import { SafeImage } from '@/components/ui/SafeImage';
 import { CouponBadge } from '@/components/ui/CouponBadge';
+import { ProductPrice } from '@/components/product/ProductPrice';
 import { RatingStars } from '@/components/ui/RatingStars';
 import { SpecBadge } from '@/components/ui/SpecBadge';
 import { Badge } from '@/components/ui/Badge';
@@ -133,6 +134,13 @@ export function ProductCard({
                 </span>
               ) : null}
             </div>
+            {bestOffer ? (
+              <ProductPrice
+                storeName={bestOffer.storeName}
+                priceCheckedAt={product.priceCheckedAt}
+                className="mt-1"
+              />
+            ) : null}
           </div>
           {bestOffer ? (
             <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400">

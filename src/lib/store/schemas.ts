@@ -55,6 +55,15 @@ const optionalString = <T extends z.ZodTypeAny>(schema: T) =>
     schema.optional()
   );
 
+/** ISO timestamp or parseable date; absent for legacy products. */
+const priceCheckedAtSchema = optionalString(
+  z
+    .string()
+    .trim()
+    .max(80)
+    .refine((v) => !Number.isNaN(Date.parse(v)), { message: 'Use a valid date' })
+);
+
 /** Hero media: https URL or an absolute public path. Blocks javascript:/data:. */
 const heroMediaUrlSchema = z
   .string()
@@ -122,6 +131,7 @@ export const productSchema = z.object({
   reviewStatus: z.enum(['draft', 'needs_review', 'published']).optional().default('published'),
   sourceUrl: optionalString(z.string().trim().max(2000)),
   lastFetchedAt: optionalString(z.string().trim().max(80)),
+  priceCheckedAt: priceCheckedAtSchema,
   fetchWarnings: z.array(z.string().trim().min(1).max(800)).max(100).optional(),
   createdAt: z.string().optional(),
   updatedAt: z.string().optional(),
@@ -153,6 +163,7 @@ export const productDraftSchema = z.object({
   reviewStatus: z.enum(['draft', 'needs_review', 'published']).optional().default('needs_review'),
   sourceUrl: optionalString(z.string().trim().max(2000)),
   lastFetchedAt: optionalString(z.string().trim().max(80)),
+  priceCheckedAt: priceCheckedAtSchema,
   fetchWarnings: z.array(z.string().trim().min(1).max(800)).max(100).optional(),
   createdAt: z.string().optional(),
   updatedAt: z.string().optional(),

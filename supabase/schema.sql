@@ -61,6 +61,7 @@ create table if not exists public.products (
                        check (review_status in ('draft','needs_review','published')),
   source_url           text,
   last_fetched_at      timestamptz,
+  price_checked_at     timestamptz,
   fetch_warnings       jsonb not null default '[]'::jsonb,
   created_at           timestamptz not null default now(),
   updated_at           timestamptz not null default now()
@@ -70,6 +71,7 @@ create table if not exists public.products (
 alter table public.products add column if not exists review_status text not null default 'published';
 alter table public.products add column if not exists source_url text;
 alter table public.products add column if not exists last_fetched_at timestamptz;
+alter table public.products add column if not exists price_checked_at timestamptz;
 alter table public.products add column if not exists fetch_warnings jsonb not null default '[]'::jsonb;
 
 do $$

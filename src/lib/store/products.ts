@@ -11,6 +11,7 @@ import {
 import { formatZodError, productDraftSchema, productSchema } from './schemas';
 import { StoreError } from './errors';
 import { canonicalSourceUrl } from '@/lib/source-url';
+import { hasProductPriceChanged } from '@/lib/products/utils';
 
 /**
  * Product store backed by the `products` table.
@@ -41,6 +42,7 @@ interface ProductRow {
   review_status: string | null;
   source_url: string | null;
   last_fetched_at: string | null;
+  price_checked_at: string | null;
   fetch_warnings: unknown;
   created_at: string | null;
   updated_at: string | null;
@@ -104,6 +106,7 @@ function rowToProduct(row: ProductRow): Product {
     reviewStatus: normaliseReviewStatus(row.review_status),
     sourceUrl: row.source_url || undefined,
     lastFetchedAt: row.last_fetched_at ?? undefined,
+    priceCheckedAt: row.price_checked_at ?? undefined,
     fetchWarnings: asArray<string>(row.fetch_warnings).filter((item) => typeof item === 'string'),
     createdAt: row.created_at ?? undefined,
     updatedAt: row.updated_at ?? undefined,
@@ -134,6 +137,7 @@ function productToRow(product: Product): Row {
     review_status: product.reviewStatus ?? 'published',
     source_url: canonicalSourceUrl(product.sourceUrl) ?? null,
     last_fetched_at: product.lastFetchedAt ?? null,
+    price_checked_at: product.priceCheckedAt ?? null,
     fetch_warnings: product.fetchWarnings ?? [],
     created_at: product.createdAt ?? now,
     updated_at: product.updatedAt ?? now,
@@ -246,6 +250,9 @@ export async function createProduct(input: Record<string, unknown>): Promise<Pro
     createdAt: now,
     updatedAt: now,
   };
+  if (typeof candidate.priceCheckedAt !== 'string' || !candidate.priceCheckedAt.trim()) {
+    candidate.priceCheckedAt = now;
+  }
   if (sourceUrl) candidate.sourceUrl = sourceUrl;
   else delete candidate.sourceUrl;
 
@@ -273,13 +280,25 @@ export async function updateProduct(
   }
 
   const reviewStatus = mergedInput.reviewStatus ?? reviewStatusOf(existing);
-  const parsed = parseProduct(reviewStatus, {
+  const now = new Date().toISOString();
+  const candidate: Record<string, unknown> = {
     ...existing,
     ...mergedInput,
     id,
     createdAt: existing.createdAt,
-    updatedAt: new Date().toISOString(),
-  });
+    updatedAt: now,
+  };
+
+  if (typeof mergedInput.priceCheckedAt !== 'string' || !mergedInput.priceCheckedAt.trim()) {
+    const nextOffers = Array.isArray(mergedInput.offers)
+      ? (mergedInput.offers as Product['offers'])
+      : existing.offers;
+    candidate.priceCheckedAt = hasProductPriceChanged(existing, nextOffers)
+      ? now
+      : existing.priceCheckedAt;
+  }
+
+  const parsed = parseProduct(reviewStatus, candidate);
 
   assertSlugAvailable(products, parsed.slug, id);
   assertSourceUrlAvailable(products, parsed.sourceUrl, id);
