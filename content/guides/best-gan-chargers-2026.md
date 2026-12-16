@@ -6,7 +6,7 @@ updatedAt: "2026-12-10"
 author: "Marcus Vance"
 authorRole: "Senior Hardware Test Engineer"
 category: "power-charging"
-coverImage: "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=1200&q=80"
+coverImage: "https://images.unsplash.com/photo-1595756630832-848909a39597?auto=format&fit=crop&w=1200&q=80"
 readingTime: "3 min read"
 featuredProducts:
   - "ugreen-160w-smart-display-gan-charger-with-retractable-cable-pd-3-1-qc4-0-eu-foldable-for-macbook-pro-laptop-iphone-18"

@@ -6,7 +6,7 @@ updatedAt: "2026-12-10"
 author: "Marcus Vance"
 authorRole: "Senior Hardware Test Engineer"
 category: "power-charging"
-coverImage: "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?auto=format&fit=crop&w=1200&q=80"
+coverImage: "https://images.unsplash.com/photo-1636703781902-4d346f5c7407?auto=format&fit=crop&w=1200&q=80"
 readingTime: "5 min read"
 featuredProducts:
   - "baseus-qi2-magnetic-power-bank-10000mah-15w-wireless"

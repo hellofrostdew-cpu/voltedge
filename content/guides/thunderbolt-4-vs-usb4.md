@@ -6,7 +6,7 @@ updatedAt: "2026-12-10"
 author: "Marcus Vance"
 authorRole: "Senior Hardware Test Engineer"
 category: "desk-setup"
-coverImage: "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?auto=format&fit=crop&w=1200&q=80"
+coverImage: "https://ae-pic-a1.aliexpress-media.com/kf/S4d7ac92855a44fb58842b09319e18581z.png"
 readingTime: "7 min read"
 featuredProducts:
   - "baseus-160w-15-in-1-usb-c-hub-with-2-hdmi-4k"
