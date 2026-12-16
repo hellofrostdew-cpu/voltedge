@@ -39,7 +39,7 @@ const CATEGORY_ICONS: Record<string, typeof Zap> = {
 export const runtime = 'edge';
 
 export default async function HomePage() {
-  const { hero, categories } = await getSiteConfigSafe();
+  const { hero, categories, siteCopy } = await getSiteConfigSafe();
   const featuredProducts = await getFeaturedProducts();
   const allProducts = await getAllProducts();
   const guides = await getAllGuidesSafe();
@@ -108,7 +108,7 @@ export default async function HomePage() {
                   {hero.stats.map((stat) => (
                     <div key={`${stat.label}-${stat.value}`}>
                       <p className={`text-lg sm:text-2xl font-extrabold ${STAT_TONE[stat.tone] ?? 'text-sky-400'}`}>
-                        {stat.value === 'auto' ? `${allProducts.length}+` : stat.value}
+                        {stat.value === 'auto' ? String(allProducts.length) : stat.value}
                       </p>
                       <p className="text-xs text-slate-200 drop-shadow-[0_1px_8px_rgba(0,0,0,0.8)]">{stat.label}</p>
                     </div>
@@ -129,17 +129,17 @@ export default async function HomePage() {
         <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
           <div>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
-              Shop By Ecosystem Category
+              {siteCopy.home.categories.heading}
             </h2>
             <p className="text-xs sm:text-sm text-slate-400 mt-1">
-              Every product is selected based on thermal efficiency, build materials, and price-to-performance ratio.
+              {siteCopy.home.categories.intro}
             </p>
           </div>
           <Link
             href="/catalog"
             className="text-xs font-bold text-sky-400 hover:underline inline-flex items-center gap-1"
           >
-            View Full Spec Catalog <ArrowRight className="h-3.5 w-3.5" />
+            {siteCopy.home.categories.ctaLabel} <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
@@ -189,19 +189,19 @@ export default async function HomePage() {
         <section className="mx-auto mt-4 max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
           <div>
-            <Badge variant="emerald" className="mb-2">🔥 Live Price Drops</Badge>
+            <Badge variant="emerald" className="mb-2">{siteCopy.home.deals.badge}</Badge>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
-              Flagship Tech Deals
+              {siteCopy.home.deals.heading}
             </h2>
             <p className="text-xs sm:text-sm text-slate-400 mt-1">
-              Our highest-rated GaN chargers, MagSafe stations, and Thunderbolt hubs with verified multi-store offers.
+              {siteCopy.home.deals.intro}
             </p>
           </div>
           <Link
             href="/catalog"
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs font-bold text-slate-200 hover:border-sky-400"
           >
-            Compare All {allProducts.length} Devices <ArrowRight className="h-3.5 w-3.5" />
+            {siteCopy.home.deals.ctaPrefix} {allProducts.length} {siteCopy.home.deals.ctaSuffix} <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
@@ -213,51 +213,30 @@ export default async function HomePage() {
           </div>
         ) : (
           <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-10 text-center text-sm text-slate-400">
-            No featured deals are published yet. Mark a product as “Featured” in the admin to show it here.
+            {siteCopy.home.deals.emptyState}
           </div>
         )}
         </section>
       </div>
 
-      {/* Why VoltEdge Hardware Lab Banner */}
+      {/* Trust blocks */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="rounded-3xl border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950/60 p-8 sm:p-10">
-          <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
-            <div className="flex items-start gap-4">
-              <div className="rounded-xl bg-sky-500/15 p-3 text-sky-400 border border-sky-400/30">
-                <Gauge className="h-6 w-6" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-white">Real Spec Transparency</h3>
-                <p className="mt-1 text-xs text-slate-400 leading-relaxed">
-                  We filter out fake wattage claims. Every listed charger and dock specifies real sustained PD 3.1 profiles, CRI accuracy, and chipset models.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-4">
-              <div className="rounded-xl bg-purple-500/15 p-3 text-purple-400 border border-purple-400/30">
-                <Cpu className="h-6 w-6" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-white">Multi-Store Price Comparison</h3>
-                <p className="mt-1 text-xs text-slate-400 leading-relaxed">
-                  Compare official brand store prices (UGREEN & Anker Direct) against AliExpress US Choice deals side-by-side on every product page.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-4">
-              <div className="rounded-xl bg-emerald-500/15 p-3 text-emerald-400 border border-emerald-400/30">
-                <ShieldCheck className="h-6 w-6" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-white">Awin Verified Protection</h3>
-                <p className="mt-1 text-xs text-slate-400 leading-relaxed">
-                  All outbound merchant links route directly to verified brand storefronts or buyer-protected US warehouses.
-                </p>
-              </div>
-            </div>
+          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            {siteCopy.home.trust.items.map((item, index) => {
+              const Icon = [Gauge, Cpu, Sparkles, ShieldCheck][index] ?? ShieldCheck;
+              return (
+                <div key={`${item.heading}-${index}`} className="flex items-start gap-4">
+                  <div className="rounded-xl bg-sky-500/15 p-3 text-sky-400 border border-sky-400/30">
+                    <Icon className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-white">{item.heading}</h3>
+                    <p className="mt-1 text-xs text-slate-400 leading-relaxed">{item.body}</p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -266,25 +245,25 @@ export default async function HomePage() {
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
           <div>
-            <Badge variant="violet" className="mb-2">📘 Deep-Dive Reviews</Badge>
+            <Badge variant="violet" className="mb-2">{siteCopy.home.guides.badge}</Badge>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
-              Engineering Buying Guides
+              {siteCopy.home.guides.heading}
             </h2>
             <p className="text-xs sm:text-sm text-slate-400 mt-1">
-              Learn the difference between GaN II and GaN III, Qi2 magnetic alignment, and asymmetric screenbar optics.
+              {siteCopy.home.guides.intro}
             </p>
           </div>
           <Link
             href="/guides"
             className="text-xs font-bold text-sky-400 hover:underline inline-flex items-center gap-1"
           >
-            View All Buying Guides <ArrowRight className="h-3.5 w-3.5" />
+            {siteCopy.home.guides.ctaLabel} <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
           {guides.map((guide) => (
-            <GuideCard key={guide.slug} guide={guide} categories={categories} />
+            <GuideCard key={guide.slug} guide={guide} categories={categories} siteCopy={siteCopy} />
           ))}
         </div>
       </section>

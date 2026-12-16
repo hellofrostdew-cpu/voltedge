@@ -4,9 +4,10 @@ import { GuideHeading } from '@/types/guide';
 
 interface TableOfContentsProps {
   headings: GuideHeading[];
+  headingLabel?: string;
 }
 
-export function TableOfContents({ headings }: TableOfContentsProps) {
+export function TableOfContents({ headings, headingLabel = 'In This Buying Guide' }: TableOfContentsProps) {
   if (headings.length === 0) return null;
 
   return (
@@ -15,7 +16,7 @@ export function TableOfContents({ headings }: TableOfContentsProps) {
       className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 backdrop-blur-md"
     >
       <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-400 mb-3">
-        <List className="h-4 w-4" /> In This Buying Guide
+        <List className="h-4 w-4" /> {headingLabel}
       </div>
       <ul className="space-y-2.5 text-xs">
         {headings.map((heading) => (

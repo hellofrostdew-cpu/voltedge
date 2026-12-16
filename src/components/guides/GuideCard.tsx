@@ -5,13 +5,17 @@ import { Guide } from '@/types/guide';
 import { CategoryInfo } from '@/types/product';
 import { Badge } from '@/components/ui/Badge';
 import { SafeImage } from '@/components/ui/SafeImage';
+import { SiteCopy } from '@/types/site-config';
+import { DEFAULT_SITE_COPY } from '@/lib/store/default-site-config';
 
 interface GuideCardProps {
   guide: Guide;
   categories: CategoryInfo[];
+  siteCopy?: SiteCopy;
 }
 
-export function GuideCard({ guide, categories }: GuideCardProps) {
+export function GuideCard({ guide, categories, siteCopy = DEFAULT_SITE_COPY }: GuideCardProps) {
+  const copy = siteCopy.guideCard;
   const { slug, frontmatter } = guide;
   const category = categories.find((entry) => entry.id === frontmatter.category);
 
@@ -31,7 +35,7 @@ export function GuideCard({ guide, categories }: GuideCardProps) {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent" />
           <div className="absolute top-3 left-3">
-            <Badge variant="violet">{category?.shortName || 'Buying Guide'}</Badge>
+            <Badge variant="violet">{category?.shortName || copy.fallbackCategoryLabel}</Badge>
           </div>
         </div>
 
@@ -60,9 +64,9 @@ export function GuideCard({ guide, categories }: GuideCardProps) {
       </div>
 
       <div className="border-t border-slate-800/80 px-5 py-3.5 flex items-center justify-between text-xs">
-        <span className="text-slate-300 font-medium">By {frontmatter.author}</span>
+        <span className="text-slate-300 font-medium">{copy.authorPrefix} {frontmatter.author}</span>
         <span className="inline-flex items-center gap-1 font-bold text-sky-400 group-hover:translate-x-1 transition-transform">
-          Read Guide <ArrowRight className="h-3.5 w-3.5" />
+          {copy.readGuideLabel} <ArrowRight className="h-3.5 w-3.5" />
         </span>
       </div>
     </Link>

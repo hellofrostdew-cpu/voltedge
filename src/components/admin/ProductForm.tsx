@@ -10,12 +10,10 @@ import {
   Plus,
   Sparkles,
   Star,
-  Ticket,
   Trash2,
 } from 'lucide-react';
 import { Product, ProductCategory, ReviewStatus, StoreOffer } from '@/types/product';
 import { slugify, formatDecimalForInput, parseDecimal } from '@/lib/utils';
-import { computeOfferDiscount } from '@/lib/pricing';
 import {
   resolvePriceCheckedAt,
   toPriceCheckedDateInput,
@@ -23,7 +21,6 @@ import {
 import { VIDEO_HINT, parseVideoUrl } from '@/lib/video';
 import { SafeImage } from '@/components/ui/SafeImage';
 import { VideoEmbed } from '@/components/ui/VideoEmbed';
-import { CouponBadge } from '@/components/ui/CouponBadge';
 import { QuickImport } from './QuickImport';
 import type { ScrapeResult } from '@/lib/scrape/types';
 import {
@@ -95,8 +92,6 @@ const EMPTY_OFFER: OfferDraft = {
   dealTag: '',
   tags: [],
 };
-
-const DEAL_TAG_PRESETS = ['⚡ Flash Deal', 'Ends in 24h', 'Limited Stock'];
 
 const MERCHANT_PRESETS: Record<string, { storeName: string; network: StoreOffer['network']; advertiserId: string }> = {
   aliexpress: { storeName: 'AliExpress US Direct', network: 'aliexpress', advertiserId: '6378' },
@@ -465,10 +460,10 @@ export function ProductForm({
             value={draft.category}
             onChange={(event) => set('category', event.target.value as ProductCategory)}
           >
-            <option value="power-charging">Power & Charging</option>
-            <option value="desk-setup">Desk Setup</option>
-            <option value="audio-edc">Audio & EDC</option>
-            <option value="travel-car">Travel & Car</option>
+            <option value="power-charging">GaN Power &amp; MagSafe Charging</option>
+            <option value="desk-setup">Ergonomic Desk &amp; Workspace</option>
+            <option value="audio-edc">Hi-Res Audio &amp; Daily Carry</option>
+            <option value="travel-car">Travel Tech &amp; MagSafe Car Mounts</option>
           </Select>
         </Field>
 
@@ -664,55 +659,6 @@ export function ProductForm({
         </div>
       </Panel>
 
-      {/* Discounts & promo */}
-      <Panel className="p-4">
-        <div className="mb-3 flex items-center gap-2">
-          <Ticket className="h-4 w-4 text-amber-300" />
-          <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-200">
-            Discounts &amp; promo
-          </h3>
-          <span className="text-[11px] text-slate-500">both are optional</span>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Coupon / Promo Code" hint="shown on card + detail">
-            <TextInput
-              value={draft.promoCode}
-              onChange={(event) =>
-                set('promoCode', event.target.value.toUpperCase().replace(/[^A-Z0-9._-]/g, ''))
-              }
-              placeholder="e.g. SAVE10"
-              maxLength={40}
-              className="font-mono uppercase tracking-wide"
-            />
-          </Field>
-          <Field label="Custom Discount Callout" hint={`${draft.customDiscountBadge.length}/90`}>
-            <TextInput
-              value={draft.customDiscountBadge}
-              onChange={(event) => set('customDiscountBadge', event.target.value)}
-              placeholder="Flash Sale: Extra 20% Off"
-              maxLength={90}
-            />
-          </Field>
-        </div>
-
-        {(draft.promoCode || draft.customDiscountBadge) && (
-          <div className="mt-3 rounded-xl border border-slate-800 bg-slate-950/60 p-3">
-            <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-              Public preview
-            </p>
-            {draft.customDiscountBadge && (
-              <p className="mb-2 text-[11px] font-semibold text-amber-200">
-                🔥 {draft.customDiscountBadge}
-              </p>
-            )}
-            {draft.promoCode && (
-              <CouponBadge code={draft.promoCode} callout={draft.customDiscountBadge} />
-            )}
-          </div>
-        )}
-      </Panel>
-
       {/* Showcase video */}
       <Panel className="p-4">
         <div className="mb-3 flex items-center gap-2">
@@ -817,24 +763,12 @@ export function ProductForm({
           </Button>
         </div>
         <p className="mb-3 text-[11px] text-slate-500">
-          Sale price, regular price and discount % all derive from these offers — the cheapest offer is the
-          headline price shown on the site.
+          The lowest listed offer price is shown as the product’s headline price. Stored reference
+          prices and tags, if any, are preserved but are not shown publicly.
         </p>
 
         <div className="space-y-4">
           {draft.offers.map((offer, index) => {
-            const discount = computeOfferDiscount(offer.price, offer.originalPrice);
-            const sale = parseDecimal(offer.price);
-            const regular = parseDecimal(offer.originalPrice);
-            const bothFilled = offer.price.trim() !== '' && offer.originalPrice.trim() !== '';
-            const invalidPrice =
-              bothFilled &&
-              sale !== null &&
-              regular !== null &&
-              sale > 0 &&
-              regular > 0 &&
-              regular <= sale;
-
             return (
             <div key={index} className="rounded-xl border border-slate-800 bg-slate-950/50 p-3">
               <div className="mb-2 flex items-center justify-between">
@@ -842,11 +776,6 @@ export function ProductForm({
                   <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     Offer {index + 1}
                   </span>
-                  {discount && (
-                    <span className="rounded border border-emerald-400/40 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-300">
-                      Save {discount.percent}%
-                    </span>
-                  )}
                 </div>
                 <div className="flex items-center gap-1">
                   {(offer.tags ?? []).map((tag) => (
@@ -914,35 +843,6 @@ export function ProductForm({
                   inputMode="numeric"
                   placeholder="Merchant ID (e.g. 6378)"
                 />
-                <div className="lg:col-span-2">
-                  <TextInput
-                    value={offer.dealTag}
-                    onChange={(event) => updateOffer(index, { dealTag: event.target.value })}
-                    placeholder="Deal badge / tag (e.g. ⚡ Flash Deal)"
-                    maxLength={48}
-                    aria-label={`Offer ${index + 1} deal badge or tag`}
-                  />
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    {DEAL_TAG_PRESETS.map((tag) => (
-                      <button
-                        key={tag}
-                        type="button"
-                        onClick={() =>
-                          updateOffer(index, {
-                            dealTag: offer.dealTag === tag ? '' : tag,
-                          })
-                        }
-                        className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold transition ${
-                          offer.dealTag === tag
-                            ? 'border-amber-400/50 bg-amber-400/15 text-amber-200'
-                            : 'border-slate-700 text-slate-400 hover:border-amber-400/40 hover:text-amber-200'
-                        }`}
-                      >
-                        {tag}
-                      </button>
-                    ))}
-                  </div>
-                </div>
                 <TextInput
                   type="text"
                   inputMode="decimal"
@@ -950,18 +850,8 @@ export function ProductForm({
                   onChange={(event) =>
                     updateOffer(index, { price: normaliseDecimalInput(event.target.value) })
                   }
-                  placeholder="Sale price (USD)"
-                  aria-label={`Offer ${index + 1} sale price`}
-                />
-                <TextInput
-                  type="text"
-                  inputMode="decimal"
-                  value={offer.originalPrice}
-                  onChange={(event) =>
-                    updateOffer(index, { originalPrice: normaliseDecimalInput(event.target.value) })
-                  }
-                  placeholder="Regular price (USD)"
-                  aria-label={`Offer ${index + 1} regular price`}
+                  placeholder="Listed price (USD)"
+                  aria-label={`Offer ${index + 1} listed price`}
                 />
                 <TextInput
                   value={offer.url}
@@ -971,17 +861,6 @@ export function ProductForm({
                 />
               </div>
 
-              {discount && (
-                <p className="mt-2 inline-flex items-center gap-1 rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-2 py-1 text-[11px] font-bold text-emerald-300">
-                  Save {discount.percent}% ({discount.amount} OFF)
-                </p>
-              )}
-              {invalidPrice && (
-                <p className="mt-2 text-[11px] font-semibold text-rose-300">
-                  Regular price should be above the sale price.
-                </p>
-              )}
-
               <label className="mt-2 inline-flex items-center gap-2 text-[11px] text-slate-400">
                 <input
                   type="checkbox"
@@ -989,7 +868,7 @@ export function ProductForm({
                   onChange={(event) => updateOffer(index, { inStock: event.target.checked })}
                   className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-900"
                 />
-                In stock
+                Listed as available when checked
               </label>
             </div>
             );
@@ -1008,8 +887,8 @@ export function ProductForm({
         <Toggle
           checked={draft.bestseller}
           onChange={(value) => set('bestseller', value)}
-          label="Bestseller"
-          description="Adds the ⚡ bestseller badge"
+          label="Show Featured badge"
+          description="Adds the featured badge on cards and product pages"
         />
         <Toggle
           checked={draft.visible}

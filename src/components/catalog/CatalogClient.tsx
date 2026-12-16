@@ -6,7 +6,7 @@ import { Search, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { Product } from '@/types/product';
 import { getLowestInStockOffer } from '@/lib/pricing';
 import { trackEvent } from '@/lib/analytics';
-import { useCategories } from '@/components/providers/SiteConfigProvider';
+import { useCategories, useSiteCopy } from '@/components/providers/SiteConfigProvider';
 import { ProductGrid } from './ProductGrid';
 
 interface CatalogClientProps {
@@ -17,6 +17,7 @@ const QUICK_SPEC_TAGS = ['140W', 'Qi2 15W', '40Gbps', 'Ra98', 'LDAC', 'Peltier',
 
 export function CatalogClient({ initialProducts }: CatalogClientProps) {
   const categories = useCategories();
+  const copy = useSiteCopy().catalog;
   const searchParams = useSearchParams();
   const urlCategory = searchParams.get('category') || 'all';
   const urlQuery = searchParams.get('q') || '';
@@ -128,7 +129,7 @@ export function CatalogClient({ initialProducts }: CatalogClientProps) {
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter by product name, brand, or spec (e.g. '140W', 'Qi2', 'UGREEN', 'LDAC')..."
+              placeholder={copy.searchPlaceholder}
               className="w-full rounded-xl border border-slate-700 bg-slate-950 py-3 pl-11 pr-4 text-sm text-white placeholder-slate-400 focus:border-sky-400 focus:outline-none focus:ring-1 focus:ring-sky-400"
             />
             <Search className="absolute left-4 top-3.5 h-4 w-4 text-sky-400" />
@@ -138,7 +139,7 @@ export function CatalogClient({ initialProducts }: CatalogClientProps) {
           <div className="flex items-center gap-2.5">
             <SlidersHorizontal className="h-4 w-4 text-slate-400 hidden sm:inline" />
             <label htmlFor="sortSelect" className="text-xs font-semibold text-slate-400 whitespace-nowrap">
-              Sort By:
+              {copy.sortLabel}
             </label>
             <select
               id="sortSelect"
@@ -146,10 +147,10 @@ export function CatalogClient({ initialProducts }: CatalogClientProps) {
               onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
               className="rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-xs font-semibold text-slate-200 focus:border-sky-400 focus:outline-none"
             >
-              <option value="featured">Featured & Bestsellers</option>
-              <option value="rating">Highest Rated (Lab Score)</option>
-              <option value="price-asc">Price: Low to High</option>
-              <option value="price-desc">Price: High to Low</option>
+              <option value="featured">{copy.sortFeatured}</option>
+              <option value="rating">{copy.sortRating}</option>
+              <option value="price-asc">{copy.sortPriceAsc}</option>
+              <option value="price-desc">{copy.sortPriceDesc}</option>
             </select>
           </div>
         </div>
@@ -165,7 +166,7 @@ export function CatalogClient({ initialProducts }: CatalogClientProps) {
                 : 'border border-slate-800 bg-slate-950/70 text-slate-300 hover:border-sky-400/40'
             }`}
           >
-            All Hardware ({initialProducts.length})
+            {copy.allProductsLabel} ({initialProducts.length})
           </button>
           {categories.map((cat) => {
             const active = selectedCategory === cat.id;
@@ -189,7 +190,7 @@ export function CatalogClient({ initialProducts }: CatalogClientProps) {
         {/* Quick Technical Spec Tag Filters */}
         <div className="flex flex-wrap items-center gap-2 border-t border-slate-800/80 pt-3">
           <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-purple-300">
-            <Sparkles className="h-3 w-3" /> Quick Spec Filter:
+            <Sparkles className="h-3 w-3" /> {copy.quickSpecLabel}
           </span>
           {QUICK_SPEC_TAGS.map((specTag) => {
             const isSelected = searchQuery.toLowerCase() === specTag.toLowerCase();
@@ -214,7 +215,7 @@ export function CatalogClient({ initialProducts }: CatalogClientProps) {
       {/* Results Count */}
       <div className="flex items-center justify-between text-xs text-slate-400 px-1">
         <span>
-          Showing <strong className="text-white">{filteredProducts.length}</strong> verified tech essentials
+          {copy.resultsPrefix} <strong className="text-white">{filteredProducts.length}</strong> {copy.resultsSuffix}
         </span>
         {(selectedCategory !== 'all' || searchQuery) && (
           <button
@@ -222,7 +223,7 @@ export function CatalogClient({ initialProducts }: CatalogClientProps) {
             onClick={handleReset}
             className="text-sky-400 hover:underline font-medium"
           >
-            Clear active filters
+            {copy.clearFiltersLabel}
           </button>
         )}
       </div>

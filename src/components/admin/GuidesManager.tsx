@@ -147,10 +147,10 @@ function GuideForm({
         </Field>
         <Field label="Category">
           <Select value={draft.category} onChange={(event) => set('category', event.target.value)}>
-            <option value="power-charging">Power & Charging</option>
-            <option value="desk-setup">Desk Setup</option>
-            <option value="audio-edc">Audio & EDC</option>
-            <option value="travel-car">Travel & Car</option>
+            <option value="power-charging">GaN Power &amp; MagSafe Charging</option>
+            <option value="desk-setup">Ergonomic Desk &amp; Workspace</option>
+            <option value="audio-edc">Hi-Res Audio &amp; Daily Carry</option>
+            <option value="travel-car">Travel Tech &amp; MagSafe Car Mounts</option>
           </Select>
         </Field>
         <Field label="Excerpt" className="sm:col-span-2">

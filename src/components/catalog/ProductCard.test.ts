@@ -39,29 +39,31 @@ describe('ProductCard accurate offer rendering', () => {
   it('renders currently valid in-stock + positive + undiscounted output', () => {
     const html = renderCard(product([offer({ price: 20 })]));
     expect(html).toContain('$20.00');
-    expect(html).toContain('Check Deal');
+    expect(html).toContain('Check Price');
     expect(html).toContain('Merchant');
     expect(html).not.toContain('Save ');
-    expect(html).not.toContain('No in-stock offer');
+    expect(html).not.toContain('No current offer listed');
     expect(html).not.toContain('$0.00');
   });
 
-  it('renders in-stock discount, originalPrice, and Save% when originalPrice > price', () => {
+  it('never renders saved originalPrice or Save% even when stored', () => {
     const html = renderCard(product([offer({ price: 20, originalPrice: 25, inStock: true })]));
     expect(html).toContain('$20.00');
-    expect(html).toContain('$25.00');
-    expect(html).toContain('Save 20%');
+    expect(html).not.toContain('$25.00');
+    expect(html).not.toContain('Save 20%');
+    expect(html).not.toContain('Save ');
   });
 
-  it('does not render discount or originalPrice on out-of-stock', () => {
+  it('renders honest no-offer wording on out-of-stock', () => {
     const html = renderCard(product([offer({ price: 20, originalPrice: 30, inStock: false })]));
-    expect(html).toContain('No in-stock offer');
+    expect(html).toContain('No current offer listed');
     expect(html).toContain('Check availability');
     expect(html).not.toContain('Save 33%');
     expect(html).not.toContain('$30.00');
     expect(html).not.toContain('$20.00');
     expect(html).not.toContain('$0.00');
-    expect(html).not.toContain('Check Deal');
+    expect(html).not.toContain('Check Price');
+    expect(html).not.toContain('In Stock');
   });
 
   it('does not choose cheaper out-of-stock + expensive in-stock', () => {
@@ -84,20 +86,21 @@ describe('ProductCard accurate offer rendering', () => {
       [offer({ price: 0, inStock: true })],
     ]) {
       const html = renderCard(product(offers));
-      expect(html).toContain('No in-stock offer');
+      expect(html).toContain('No current offer listed');
       expect(html).toContain('Check availability');
       expect(html).not.toContain('$0.00');
       expect(html).not.toContain('Save ');
       expect(html).not.toContain('https://www.awin1.com/');
-      expect(html).not.toContain('Check Deal');
+      expect(html).not.toContain('Check Price');
     }
   });
 
-  it('renders discount only when originalPrice is valid + in-stock + originalPrice > price', () => {
+  it('never renders a discount for any originalPrice shape', () => {
     const invalidOriginals = [undefined, Number.NaN, Number.POSITIVE_INFINITY, 0, 10, 20, 15];
     for (const originalPrice of invalidOriginals) {
       const html = renderCard(product([offer({ price: 20, originalPrice })]));
       expect(html).not.toContain('Save ');
+      expect(html).not.toContain('line-through');
     }
   });
 
@@ -110,6 +113,23 @@ describe('ProductCard accurate offer rendering', () => {
     const html = renderCard(noOfferProduct);
     expect(html).not.toContain('Save 50%');
     expect(html).not.toContain('SAVE50');
+  });
+
+  it('never renders stored promo/discount/urgency fields when an offer exists', () => {
+    const html = renderCard({
+      ...product([offer({ price: 20 })]),
+      customDiscountBadge: 'Prime Day: Save 22%',
+      promoCode: 'ANKER10',
+    });
+    expect(html).not.toContain('Prime Day');
+    expect(html).not.toContain('ANKER10');
+    expect(html).not.toContain('Save 22%');
+  });
+
+  it('renders Featured rather than Bestseller for the bestseller flag', () => {
+    const html = renderCard(product([offer({ price: 20 })], { bestseller: true }));
+    expect(html).toContain('Featured');
+    expect(html).not.toContain('Bestseller');
   });
 
   it('renders the checked date below the price when present', () => {

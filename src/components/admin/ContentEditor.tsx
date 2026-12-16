@@ -15,6 +15,7 @@ import {
 import { SiteConfig, HeroStatTone, HeroMediaType } from '@/types/site-config';
 import { CategoryInfo } from '@/types/product';
 import { HeroMedia } from '@/components/ui/HeroMedia';
+import { SiteCopyEditor } from './SiteCopyEditor';
 import {
   Banner,
   Button,
@@ -90,7 +91,7 @@ export function ContentEditor({ initialConfig }: { initialConfig: SiteConfig }) 
     <form onSubmit={save} className="space-y-6">
       <PageHeader
         title="Site content"
-        description="Edit the announcement bar, homepage hero and category copy. Changes appear immediately."
+        description="Edit the announcement bar, homepage hero, category copy and shared page copy. Changes appear immediately."
         actions={
           <Button type="submit" variant="primary" loading={busy}>
             <Save className="h-3.5 w-3.5" /> Save changes
@@ -125,43 +126,42 @@ export function ContentEditor({ initialConfig }: { initialConfig: SiteConfig }) 
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Primary text" hint="Bold, with ⚡ icon">
+          <Field
+            label="Badge label"
+            hint="Left badge beside the live product ticker"
+          >
             <TextInput
-              value={config.announcement.primaryText}
-              onChange={(event) => setAnnouncement('primaryText', event.target.value)}
+              value={config.announcement.badgeLabel}
+              onChange={(event) => setAnnouncement('badgeLabel', event.target.value)}
             />
           </Field>
-          <Field label="Secondary text">
+          <Field
+            label="Affiliate network label"
+            hint="Right side beside the shield icon"
+          >
             <TextInput
-              value={config.announcement.secondaryText}
-              onChange={(event) => setAnnouncement('secondaryText', event.target.value)}
+              value={config.announcement.affiliateLabel}
+              onChange={(event) => setAnnouncement('affiliateLabel', event.target.value)}
             />
           </Field>
-          <Field label="Compliance text" hint="Green, right side">
-            <TextInput
-              value={config.announcement.complianceText}
-              onChange={(event) => setAnnouncement('complianceText', event.target.value)}
-            />
-          </Field>
-          <Field label="Link label">
+          <Field
+            label="Disclosure link label"
+            hint="Link to the code-protected affiliate disclosure page"
+          >
             <TextInput
               value={config.announcement.linkLabel}
               onChange={(event) => setAnnouncement('linkLabel', event.target.value)}
             />
           </Field>
-          <Field label="Link URL" className="sm:col-span-2">
-            <TextInput
-              value={config.announcement.linkHref}
-              onChange={(event) => setAnnouncement('linkHref', event.target.value)}
-            />
-          </Field>
         </div>
 
         <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-2 text-[11px] text-slate-400">
-          <span className="font-semibold text-sky-400">⚡ {config.announcement.primaryText}</span>
-          {config.announcement.secondaryText && (
-            <span className="ml-2 text-slate-500">• {config.announcement.secondaryText}</span>
-          )}
+          <span className="font-semibold text-sky-400">{config.announcement.badgeLabel}</span>
+          <span className="ml-2 inline-flex items-center gap-1 text-emerald-400">
+            <ShieldCheck className="h-3 w-3" /> {config.announcement.affiliateLabel}
+          </span>
+          <span className="ml-2 text-slate-600">·</span>
+          <span className="ml-2 text-slate-400">{config.announcement.linkLabel}</span>
         </div>
       </Panel>
 
@@ -395,13 +395,13 @@ export function ContentEditor({ initialConfig }: { initialConfig: SiteConfig }) 
           <ShieldCheck className="h-4 w-4 text-emerald-400" /> Affiliate disclosure
         </h2>
         <p className="mb-4 text-[11px] text-slate-500">
-          Shown once below every product grid and offer comparison table. Leave it empty to hide
-          the notice everywhere.
+          Shown once below every product grid and offer comparison table. A blank value is
+          rejected; the compiled legal fallback is used if stored data is ever missing.
         </p>
 
         <Field
           label="Disclosure text"
-          hint="Empty = hidden"
+          hint="Required — blank values cannot be saved"
           className="block"
         >
           <TextArea
@@ -417,18 +417,12 @@ export function ContentEditor({ initialConfig }: { initialConfig: SiteConfig }) 
           />
         </Field>
 
-        {config.affiliateDisclosureText.trim() ? (
-          <div className="mt-3 rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-3">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-              Storefront preview
-            </p>
-            <p className="mt-1 text-xs text-slate-400">{config.affiliateDisclosureText}</p>
-          </div>
-        ) : (
-          <Banner tone="info">
-            The disclosure is currently empty, so it will not appear on the storefront.
-          </Banner>
-        )}
+        <div className="mt-3 rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-3">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            Storefront preview
+          </p>
+          <p className="mt-1 text-xs text-slate-400">{config.affiliateDisclosureText}</p>
+        </div>
       </Panel>
 
       {/* Categories */}
@@ -479,6 +473,11 @@ export function ContentEditor({ initialConfig }: { initialConfig: SiteConfig }) 
           ))}
         </div>
       </Panel>
+
+      <SiteCopyEditor
+        copy={config.siteCopy}
+        onChange={(siteCopy) => patch((current) => ({ ...current, siteCopy }))}
+      />
 
       <div className="flex justify-end">
         <Button type="submit" variant="primary" loading={busy}>

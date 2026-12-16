@@ -21,6 +21,7 @@ import { ProductCard } from '@/components/catalog/ProductCard';
 import { ProductDisclaimer } from '@/components/catalog/ProductDisclaimer';
 import { Badge } from '@/components/ui/Badge';
 import { SafeImage } from '@/components/ui/SafeImage';
+import { getSiteConfigSafe } from '@/lib/data/site-config';
 
 interface GuidePageProps {
   params: Promise<{ slug: string }>;
@@ -65,6 +66,8 @@ export default async function GuideDetailPage({ params }: GuidePageProps) {
     notFound();
   }
 
+  const config = await getSiteConfigSafe();
+  const copy = config.siteCopy.guidePage;
   const { frontmatter, content, headings } = guide;
   const featuredProducts: Product[] = (
     await Promise.all(
@@ -90,14 +93,14 @@ export default async function GuideDetailPage({ params }: GuidePageProps) {
       <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-slate-400">
         <Link href="/" className="hover:text-sky-400">Home</Link>
         <ChevronRight className="h-3.5 w-3.5 text-slate-600" />
-        <Link href="/guides" className="hover:text-sky-400">Buying Guides</Link>
+        <Link href="/guides" className="hover:text-sky-400">{copy.guidesBreadcrumbLabel}</Link>
         <ChevronRight className="h-3.5 w-3.5 text-slate-600" />
         <span className="text-slate-200 truncate max-w-xs">{frontmatter.title}</span>
       </nav>
 
       {/* Article Header */}
       <header className="max-w-3xl space-y-4">
-        <Badge variant="violet">Verified Hardware Guide</Badge>
+        <Badge variant="violet">{copy.badge}</Badge>
         <h1 className="text-3xl sm:text-5xl font-extrabold text-white leading-tight">
           {frontmatter.title}
         </h1>
@@ -141,13 +144,11 @@ export default async function GuideDetailPage({ params }: GuidePageProps) {
         {/* Left: Sticky Table of Contents */}
         <aside className="lg:col-span-4 order-2 lg:order-1">
           <div className="sticky top-24 space-y-6">
-            <TableOfContents headings={headings} />
+            <TableOfContents headings={headings} headingLabel={copy.tocHeading} />
 
             <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-5 text-xs text-slate-400 space-y-2">
-              <p className="font-bold text-white">Editorial Independence</p>
-              <p className="leading-relaxed">
-                Our engineering team selects gear based on real thermal and electrical benchmarks. Outbound links carry Awin affiliate tracking (ID: 3117636).
-              </p>
+              <p className="font-bold text-white">{copy.sidebarHeading}</p>
+              <p className="leading-relaxed">{copy.sidebarBody}</p>
             </div>
           </div>
         </aside>
@@ -164,9 +165,9 @@ export default async function GuideDetailPage({ params }: GuidePageProps) {
       {featuredProducts.length > 0 && (
         <section className="pt-10 border-t border-slate-800">
           <div className="mb-6">
-            <Badge variant="electric" className="mb-2">⚡ Tested in This Guide</Badge>
+            <Badge variant="electric" className="mb-2">{copy.featuredBadge}</Badge>
             <h2 className="text-2xl font-extrabold text-white">
-              Recommended Hardware Picks
+              {copy.picksHeading}
             </h2>
           </div>
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">

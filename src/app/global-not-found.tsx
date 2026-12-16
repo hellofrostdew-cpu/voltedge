@@ -32,9 +32,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: '404 — Page Not Found | VoltEdge Hardware Lab',
+  title: '404 — Page Not Found | VoltEdge',
   description:
-    'The page you requested could not be found. Browse the VoltEdge smart tech catalog instead.',
+    'The page you requested could not be found. Browse the VoltEdge catalog or return home.',
 };
 
 export default function GlobalNotFound() {
@@ -43,13 +43,17 @@ export default function GlobalNotFound() {
       <body
         className={`${inter.className} min-h-screen flex flex-col bg-[#0B0F17] text-slate-50 antialiased`}
       >
-        <SiteConfigProvider categories={DEFAULT_SITE_CONFIG.categories}>
+        <SiteConfigProvider
+          categories={DEFAULT_SITE_CONFIG.categories}
+          affiliateDisclosureText={DEFAULT_SITE_CONFIG.affiliateDisclosureText}
+          siteCopy={DEFAULT_SITE_CONFIG.siteCopy}
+        >
           <AnnouncementBar config={DEFAULT_SITE_CONFIG.announcement} />
           <Header />
           <main className="flex-1">
             <NotFound />
           </main>
-          <Footer categories={DEFAULT_SITE_CONFIG.categories} />
+          <Footer categories={DEFAULT_SITE_CONFIG.categories} siteCopy={DEFAULT_SITE_CONFIG.siteCopy} />
         </SiteConfigProvider>
       </body>
     </html>

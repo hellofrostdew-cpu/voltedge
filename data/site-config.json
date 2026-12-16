@@ -1,19 +1,18 @@
 {
   "announcement": {
     "visible": true,
-    "primaryText": "Verified Awin Tech Deals",
-    "secondaryText": "Lab-Curated GaN III Chargers, Qi2 MagSafe & Thunderbolt 4 Gear (Updated 2026)",
-    "complianceText": "Direct Anker, UGREEN & AliExpress US Pricing",
-    "linkLabel": "FTC Disclosure",
+    "badgeLabel": "Curated",
+    "affiliateLabel": "Awin Affiliate",
+    "linkLabel": "Affiliate Disclosure",
     "linkHref": "/legal/affiliate-disclosure"
   },
   "hero": {
-    "badge": "2026 Hardware Benchmarks • GaN III & Qi2 Certified",
+    "badge": "Specs Checked Against the Listing \u2022 GaN & Qi2 Products",
     "headlinePrefix": "Power Your Desk With",
     "headlineHighlight": "Next-Gen Silicon.",
-    "subheadline": "We test and curate high-density 160W GaN chargers, Qi2 15W foldable MagSafe stations, Ra98 asymmetric monitor light bars, and 40Gbps Thunderbolt 4 hubs—tracking live prices across UGREEN, Anker, and AliExpress US.",
+    "subheadline": "We curate GaN chargers, Qi2 magnetic charging stations, monitor light bars, USB-C hubs, cables, and desk accessories. Every listing is checked for title, brand, specifications, variant, and buy link, with the AliExpress price and check date shown on each product.",
     "primaryCta": {
-      "label": "Explore Verified Deals",
+      "label": "Browse the Catalog",
       "href": "/catalog"
     },
     "secondaryCta": {
@@ -23,17 +22,17 @@
     "stats": [
       {
         "value": "240W",
-        "label": "PD 3.1 Tested Standard",
+        "label": "Highest PD 3.1 Rating in Catalog",
         "tone": "sky"
       },
       {
-        "value": "100%",
-        "label": "Verified Awin Merchants",
+        "value": "Awin",
+        "label": "Affiliate Network for All Buy Links",
         "tone": "violet"
       },
       {
         "value": "auto",
-        "label": "Curated Daily Essentials",
+        "label": "Products Checked Against AliExpress",
         "tone": "emerald"
       }
     ],
@@ -46,7 +45,7 @@
       "id": "power-charging",
       "name": "GaN Power & MagSafe Charging",
       "shortName": "Power & Charging",
-      "description": "High-density GaN III desktop chargers, Qi2 15W foldable MagSafe stands, and airline-safe 140W power banks.",
+      "description": "GaN chargers, Qi2 magnetic charging stations, power banks, and charging cables.",
       "iconName": "Zap",
       "badgeText": "Up to 240W PD 3.1"
     },
@@ -54,26 +53,175 @@
       "id": "desk-setup",
       "name": "Ergonomic Desk & Workspace",
       "shortName": "Desk Setup",
-      "description": "Asymmetric monitor light bars, Thunderbolt 4 docking stations, and CNC aluminum workspace organizers.",
+      "description": "Monitor light bars, USB-C docking stations, compact displays, and desk accessories.",
       "iconName": "Monitor",
-      "badgeText": "Productivity Boost"
+      "badgeText": "Desk Essentials"
     },
     {
       "id": "audio-edc",
       "name": "Hi-Res Audio & Daily Carry",
       "shortName": "Audio & EDC",
-      "description": "LDAC lossless wireless earbuds, planar magnetic IEMs, and ultra-compact USB-C DAC amplifiers.",
+      "description": "Wireless earbuds, translation headphones, smart rings, and everyday tech.",
       "iconName": "Headphones",
-      "badgeText": "Lossless & ANC"
+      "badgeText": "Everyday Audio"
     },
     {
       "id": "travel-car",
       "name": "Travel Tech & MagSafe Car Mounts",
       "shortName": "Travel & Car",
-      "description": "Active-cooling Peltier MagSafe car chargers, universal GaN travel adapters, and rugged SSD enclosures.",
+      "description": "Travel adapters, car chargers, and magnetic car charging mounts.",
       "iconName": "Compass",
-      "badgeText": "Nomad Ready"
+      "badgeText": "Travel & Car"
     }
   ],
-  "updatedAt": "2026-11-27T15:38:06.971Z"
+  "affiliateDisclosureText": "Prices and availability are subject to change without notice. We may earn a commission from purchases made through links on this site, at no additional cost to you. Please verify all details directly with the retailer before purchasing.",
+  "siteCopy": {
+    "brand": {
+      "tagline": "Tech Curation"
+    },
+    "header": {
+      "allProductsLabel": "All Products",
+      "guidesLabel": "Buying Guides",
+      "searchPlaceholder": "Search 140W GaN, Qi2, TB4...",
+      "mobileSearchPlaceholder": "Search 140W GaN, MagSafe, DAC...",
+      "mobileCatalogLabel": "\u26a1 All Curated Tech",
+      "mobileGuidesLabel": "\ud83d\udcd8 Buying Guides"
+    },
+    "home": {
+      "categories": {
+        "heading": "Shop by Category",
+        "intro": "Every product is selected using manufacturer-stated specifications, the checked variant, its rating, and a manually checked AliExpress price.",
+        "ctaLabel": "View Full Catalog"
+      },
+      "deals": {
+        "badge": "Curated Picks",
+        "heading": "Price-Checked Deals",
+        "intro": "GaN chargers, MagSafe stations, and Thunderbolt hubs, with AliExpress price and check date shown on every card.",
+        "ctaPrefix": "Compare All",
+        "ctaSuffix": "Devices",
+        "emptyState": "No featured products are published yet. Browse the full catalog to see all available products."
+      },
+      "trust": {
+        "items": [
+          {
+            "heading": "Price Checked",
+            "body": "Every product shows the checked price and the date it was last checked."
+          },
+          {
+            "heading": "Listing Specs Confirmed",
+            "body": "Listing titles, brands, specifications, and variants are checked manually against the merchant listing."
+          },
+          {
+            "heading": "Variant and Buy Link Checked",
+            "body": "The listed variant and outbound buy link are checked against the merchant listing; confirm your options and final terms at checkout."
+          },
+          {
+            "heading": "Affiliate Links Through Awin",
+            "body": "All outbound buy links go through the Awin Affiliate Network. We may earn a commission at no additional cost to you."
+          }
+        ]
+      },
+      "guides": {
+        "badge": "Buying Guides",
+        "heading": "Comparison Guides",
+        "intro": "Compare specifications, compatibility requirements, and buying criteria before you choose a charger, dock, cable, or desk accessory.",
+        "ctaLabel": "View All Buying Guides"
+      }
+    },
+    "productCard": {
+      "bestsellerLabel": "Featured",
+      "priceCheckedLabel": "Price Checked",
+      "noOfferLabel": "No current offer listed",
+      "checkPriceLabel": "Check Price",
+      "checkAvailabilityLabel": "Check availability",
+      "specsLabel": "Specs",
+      "checkMerchantLabel": "Check at merchant"
+    },
+    "catalog": {
+      "badge": "Curated Tech Catalog",
+      "heading": "Curated Tech Catalog",
+      "intro": "Search curated GaN chargers, Qi2 MagSafe docks, monitor light bars, hubs, cables, and desk gear by listed specification or category.",
+      "searchPlaceholder": "Filter by product name, brand, or spec (e.g. '140W', 'Qi2', 'UGREEN', 'LDAC')...",
+      "sortLabel": "Sort By:",
+      "sortFeatured": "Featured",
+      "sortRating": "Highest Rated",
+      "sortPriceAsc": "Price: Low to High",
+      "sortPriceDesc": "Price: High to Low",
+      "allProductsLabel": "All Products",
+      "quickSpecLabel": "Quick Spec Filter:",
+      "resultsPrefix": "Showing",
+      "resultsSuffix": "curated tech products",
+      "clearFiltersLabel": "Clear active filters",
+      "emptyHeading": "No Matching Products Found",
+      "emptyParagraph": "We couldn't find any curated products matching your search or specification filter. Try searching for \"140W\", \"Qi2\", or \"Thunderbolt\".",
+      "resetFiltersLabel": "Reset All Filters"
+    },
+    "productPage": {
+      "priceLabel": "Lowest Checked Price",
+      "soldViaPrefix": "Sold via",
+      "buyAtPrefix": "Buy at",
+      "noOfferLabel": "No current offer listed",
+      "noOfferHelp": "Check current availability and terms with the merchant.",
+      "compareOffersHeading": "Compare Merchant Offers",
+      "availableStatus": "Listed as available when checked",
+      "unavailableStatus": "No current listing shown",
+      "termsNote": "Merchant terms apply at checkout",
+      "checkAvailabilityLabel": "Check availability",
+      "offerAvailableCta": "View listing",
+      "offerUnavailableCta": "Check at merchant",
+      "brandSpecLabel": "Listed Spec",
+      "featuredBadge": "Featured",
+      "specsHeading": "Hardware Specifications",
+      "affiliateNote": "Affiliate links support VoltEdge at no extra cost to you. Prices are checked manually; the date shown records the latest check.",
+      "videoBadge": "Product Video",
+      "videoHeading": "Product Overview",
+      "videoCaption": "Product overview of the {brand} hardware, ports, and listed specifications.",
+      "relatedGuidesBadge": "Buying Guidance",
+      "relatedGuidesHeading": "Guides for This Product",
+      "relatedGuidesIntro": "Relevant buying checks and comparisons that reference this product.",
+      "readGuideLabel": "Read guide \u2192",
+      "relatedProductsPrefix": "More in"
+    },
+    "guideCard": {
+      "readGuideLabel": "Read Guide",
+      "authorPrefix": "By",
+      "fallbackCategoryLabel": "Buying Guide"
+    },
+    "guidesHub": {
+      "badge": "Buying Guides",
+      "heading": "Buying Guides",
+      "intro": "Compare specifications, compatibility requirements, and buying criteria across chargers, docks, cables, monitors, and desk gear."
+    },
+    "guidePage": {
+      "badge": "Buying Guide",
+      "sidebarHeading": "Editorial Independence",
+      "sidebarBody": "Products are selected using manufacturer-stated specifications, the checked variant, product ratings, and manually checked prices. Outbound buy links go through the Awin Affiliate Network.",
+      "featuredBadge": "\u26a1 Featured in This Guide",
+      "picksHeading": "Featured Products",
+      "guidesBreadcrumbLabel": "Buying Guides",
+      "tocHeading": "In This Buying Guide"
+    },
+    "footer": {
+      "disclosureText": "FTC Affiliate Disclosure: VoltEdge is an independent tech curation publication. Outbound buy links currently go through the Awin Affiliate Network to AliExpress listings. When you click an outbound link and make a purchase, we may earn a commission at no additional cost to you.",
+      "blurb": "Curation for GaN chargers, Qi2 MagSafe stations, monitor lighting, and Thunderbolt 4 workspace gear, with checked prices and check dates shown on each product.",
+      "categoriesHeading": "Curated Categories",
+      "guidesHeading": "Buying Guides",
+      "legalHeading": "Legal & Transparency",
+      "guidesFallbackLabel": "Browse all guides",
+      "affiliateLabel": "Affiliate Disclosure (FTC)",
+      "privacyLabel": "Privacy & Cookie Policy",
+      "termsLabel": "Terms of Service",
+      "analyticsSettingsLabel": "Analytics settings",
+      "copyrightName": "VoltEdge",
+      "rightsLabel": "All rights reserved.",
+      "priceNote": "Prices are checked against merchant listings; the check date is shown on each product, and availability can change."
+    },
+    "notFound": {
+      "heading": "404 \u2014 Page Not Found",
+      "paragraph": "The page you requested could not be found. It may have moved, or the link may be incorrect.",
+      "homeButtonLabel": "Back to Home",
+      "catalogButtonLabel": "Browse the Catalog"
+    }
+  },
+  "updatedAt": "2026-12-16T00:00:00.000Z"
 }

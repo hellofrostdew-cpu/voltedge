@@ -7,10 +7,9 @@ import type { Product, StoreOffer } from '@/types/product';
 
 const config: AnnouncementConfig = {
   visible: true,
-  primaryText: 'Primary',
-  secondaryText: 'Secondary',
-  complianceText: 'Compliance',
-  linkLabel: 'Disclosure',
+  badgeLabel: 'Curated',
+  affiliateLabel: 'Awin Affiliate',
+  linkLabel: 'Affiliate Disclosure',
   linkHref: '/legal/affiliate-disclosure',
 };
 
@@ -40,11 +39,11 @@ function product(id: string, offers: StoreOffer[]): Product {
   };
 }
 
-function render(products: Product[]): string {
-  return renderToStaticMarkup(React.createElement(AnnouncementBar, { config, products }));
+function render(products: Product[], cfg: AnnouncementConfig = config): string {
+  return renderToStaticMarkup(React.createElement(AnnouncementBar, { config: cfg, products }));
 }
 
-describe('AnnouncementBar in-stock discounts', () => {
+describe('AnnouncementBar curated ticker', () => {
   it('filters no-offer and all-out-of-stock products', () => {
     const html = render([
       product('none', []),
@@ -56,33 +55,47 @@ describe('AnnouncementBar in-stock discounts', () => {
     expect(html).not.toContain('Product out');
   });
 
-  it('renders discount only for in-stock + verified originalPrice > price', () => {
-    const html = render([
-      product('discount', [offer({ price: 20, originalPrice: 25, inStock: true })]),
-      product('outdiscount', [offer({ price: 20, originalPrice: 30, inStock: false })]),
-      product('nodiscount', [offer({ price: 20, originalPrice: 20, inStock: true })]),
-      product('bad', [offer({ price: 20, originalPrice: Number.NaN, inStock: true })]),
-    ]);
-    expect(html).toContain('Product discount');
-    expect(html).toContain('−20%');
-    expect(html).not.toContain('Product outdiscount');
-    expect(html).toContain('Product nodiscount');
-    expect(html).toContain('Product bad');
-    expect(html.match(/−\d+%/g)?.length).toBe(2); // rendered ticker duplicates its list
+  it('renders approved labels and code-protected disclosure destination', () => {
+    const html = render([product('in', [offer()])]);
+    expect(html).toContain('Curated');
+    expect(html).toContain('Awin Affiliate');
+    expect(html).toContain('Affiliate Disclosure');
+    expect(html).toContain('href="/legal/affiliate-disclosure"');
+    expect(html).not.toContain('primaryText');
+    expect(html).not.toContain('Verified');
   });
 
-  it('does not choose a cheaper out-of-stock offer', () => {
+  it('never renders savings, discounts, promo codes or deal tags from stored data', () => {
+    const html = render([
+      {
+        ...product('discount', [
+          offer({ price: 20, originalPrice: 25, inStock: true, dealTag: '⚡ Flash Deal' }),
+        ]),
+        promoCode: 'SAVE20',
+        customDiscountBadge: 'Flash Sale: Extra 20% Off',
+      },
+    ]);
+    expect(html).not.toContain('−20%');
+    expect(html).not.toContain('Flash Deal');
+    expect(html).not.toContain('SAVE20');
+    expect(html).not.toContain('Flash Sale');
+    expect(html).toContain('Product discount');
+  });
+
+  it('uses the in-stock offer to decide whether a product appears', () => {
     const html = render([
       product('mixed', [
         offer({ price: 1, inStock: false }),
         offer({ price: 30, originalPrice: 60, inStock: true }),
       ]),
     ]);
-    expect(html).toContain('−50%'); // calculated from in-stock offer originalPrice=60, not out-of-stock originalPrice
+    expect(html).toContain('Product mixed');
+    expect(html).not.toContain('−50%');
   });
 
-  it('returns null rendering when no products have an in-stock offer', () => {
+  it('returns null rendering when hidden or no products have an in-stock offer', () => {
     expect(render([])).toBe('');
     expect(render([product('out', [offer({ inStock: false })])])).toBe('');
+    expect(render([product('in', [offer()])], { ...config, visible: false })).toBe('');
   });
 });

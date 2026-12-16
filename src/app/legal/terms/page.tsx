@@ -19,9 +19,9 @@ export default function TermsOfServicePage() {
           <p>
             By accessing VoltEdge, you agree to these Terms of Service. VoltEdge operates as an informational hardware curation and price comparison platform, not a direct merchant of record.
           </p>
-          <h2 className="text-lg font-bold text-white pt-2">Pricing & Stock Accuracy</h2>
+          <h2 className="text-lg font-bold text-white pt-2">Pricing &amp; Availability Information</h2>
           <p>
-            While we strive to keep all USD prices and stock statuses accurate across UGREEN, Anker, and AliExpress US, promotional prices on external merchant websites can change without notice. Always verify the final price and warranty terms on the merchant checkout page before completing your order.
+            We aim to keep listed USD prices and check dates accurate, but merchant prices, availability, and warranty terms on external websites can change without notice. Always verify the final price, availability, and warranty terms on the merchant checkout page before completing your order.
           </p>
         </div>
       </div>

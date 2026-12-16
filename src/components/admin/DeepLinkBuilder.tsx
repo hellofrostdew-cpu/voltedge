@@ -44,7 +44,7 @@ function unwrapAwin(rawUrl: string): { url: string; unwrapped: boolean } {
   return { url: rawUrl, unwrapped: false };
 }
 
-export function DeepLinkBuilder({ publisherId }: { publisherId: string }) {
+export function DeepLinkBuilder() {
   const [rawUrl, setRawUrl] = useState('');
   const [merchantKey, setMerchantKey] = useState('auto');
   const [clickRef, setClickRef] = useState('voltedge');
@@ -78,7 +78,7 @@ export function DeepLinkBuilder({ publisherId }: { publisherId: string }) {
     <div className="space-y-6">
       <PageHeader
         title="Affiliate deep-link builder"
-        description={`Paste any merchant URL and get a compliant Awin tracking link for Publisher ID ${publisherId}.`}
+        description="Paste any merchant URL and get a compliant Awin tracking link using the environment-configured publisher ID."
       />
 
       <Panel className="p-5">
@@ -112,9 +112,6 @@ export function DeepLinkBuilder({ publisherId }: { publisherId: string }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
-            <span className="rounded-md border border-slate-700 px-2 py-1">
-              Publisher: <strong className="text-slate-300">{publisherId}</strong>
-            </span>
             <span className="rounded-md border border-slate-700 px-2 py-1">
               Merchant (mid): <strong className="text-slate-300">{mid || 'not detected'}</strong>
             </span>
@@ -173,7 +170,7 @@ export function DeepLinkBuilder({ publisherId }: { publisherId: string }) {
           <ShieldCheck className="h-4 w-4" /> Compliance notes
         </h2>
         <ul className="space-y-1.5 text-[11px] leading-relaxed text-emerald-200/80">
-          <li>Links generated here always target awin1.com with your Publisher ID baked in.</li>
+          <li>Links generated here always target awin1.com with the environment-configured Publisher ID baked in.</li>
           <li>
             If you paste this URL into a product, the site wraps it again through the same function — the builder
             tells you when it has unwrapped an existing Awin link.

@@ -1,10 +1,10 @@
 ---
 title: "Best 100W MacBook Charger in 2026: Buying Checklist"
-excerpt: "How to choose a verified MacBook charger for 100W charging, including PD negotiation, port sharing, GaN, region, cables, and alternatives."
+excerpt: "How to choose a MacBook charger with documented 100W charging support, including PD negotiation, port sharing, GaN, region, cables, and alternatives."
 publishedAt: "2026-12-10"
 updatedAt: "2026-12-10"
 author: "Marcus Vance"
-authorRole: "Senior Hardware Test Engineer"
+authorRole: "Hardware Editor"
 category: "power-charging"
 coverImage: "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=1200&q=80"
 readingTime: "7 min read"
@@ -23,7 +23,7 @@ A **“100W MacBook charger”** must match the MacBook’s documented USB-C Pow
 4. supported PD profiles;
 5. cable capability;
 6. regional plug and exact regional model;
-7. verified certification.
+7. listed certification.
 
 A **160W charger** can negotiate a lower output when the laptop, cable, shared load, or charger does not support 160W. But a 160W ceiling does **not** prove 100W MacBook charging; verify that the exact model documents 100W USB-C PD or higher and can accept it. Conversely, a charger’s 100W ceiling cannot make a laptop accept faster charging.
 
@@ -84,7 +84,7 @@ Check which PD version and profiles the manufacturer documents. A charger can sa
 
 ### GaN III or silicon?
 
-**GaN / GaN III** can help reduce size, heat, and weight when the manufacturer verifies it; it is not a separate charging protocol. Compare verified output, shared power, ports, thermal operation, certifications, and warranty. A small GaN charger can still be insufficient if it cannot deliver enough power. See [Best GaN III Fast Chargers](/guides/best-gan-chargers-2026).
+**GaN / GaN III** can help reduce size, heat, and weight when the manufacturer verifies it; it is not a separate charging protocol. Compare manufacturer-stated output, shared power, ports, thermal operation guidance, certifications, and warranty. A small GaN charger can still be insufficient if it cannot deliver enough power. See [Best GaN III Fast Chargers](/guides/best-gan-chargers-2026).
 
 ### Port count
 
@@ -112,7 +112,7 @@ Ask whether “100W” is per port or total. With multiple ports, connected devi
 ### If your MacBook lists 100W USB-C PD
 
 - Find a charger whose **single relevant port** can deliver at least 100W.
-- Prefer verified PD support over wattage marketing.
+- Prefer documented PD support over wattage marketing.
 - Choose a sufficiently rated cable.
 - Choose per-port output or a shared-power configuration that leaves 100W available to the MacBook.
 - Match region and case/workspace requirements.
@@ -132,9 +132,9 @@ Verify charging **and** data/display peripherals. A charger-only 100W unit won�
 
 ## Which should you choose?
 
-- **Original 100W MacBook charger:** simplest verified replacement or backup if output and region match.
-- **Standalone verified 100W USB-C PD charger:** replacement when output and PD profiles match.
-- **Verified 140W / 160W charger:** when single-port output, region, case, size, and shared-power needs match.
+- **Original 100W MacBook charger:** simplest documented replacement or backup if output and region match.
+- **Standalone 100W USB-C PD charger with documented output:** replacement when output and PD profiles match.
+- **140W / 160W charger with documented output:** when single-port output, region, case, size, and shared-power needs match.
 - **Smaller charger:** when your MacBook’s documented requirement permits it.
 - **Multi-port charger:** when other devices are used, but inspect shared-power limits.
 - **USB-C hub + separate charger:** when data/display peripherals are also needed.
@@ -150,8 +150,8 @@ Verify charging **and** data/display peripherals. A charger-only 100W unit won�
 ## Alternatives
 
 - Keep or buy your MacBook’s original output and regional charger.
-- Use a verified 65W or lower-wattage charger if your MacBook’s documented minimum permits; it may charge more slowly or not at full speed.
-- Use a verified 140W / 160W charger if the relevant port supports it.
+- Use a 65W or lower-wattage charger with documented output if your MacBook’s documented minimum permits; it may charge more slowly or not at full speed.
+- Use a 140W / 160W charger with documented output if the relevant port supports it.
 - Use a separate USB-C hub for data/display plus your known charger.
 - Use a Thunderbolt / USB4 dock only after checking PD passthrough, shared power, displays, data, and certification.
 

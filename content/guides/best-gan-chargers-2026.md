@@ -1,10 +1,10 @@
 ---
 title: "The Best GaN III Fast Chargers in 2026: Buying Checklist"
-excerpt: "How to compare GaN III chargers on verified output, shared power, ports, thermal operation, travel features, safety certification, and real workload."
+excerpt: "How to compare GaN III chargers on manufacturer-stated output, shared power, ports, thermal guidance, travel features, safety certification, and real workload."
 publishedAt: "2026-01-15"
 updatedAt: "2026-12-10"
 author: "Marcus Vance"
-authorRole: "Senior Hardware Test Engineer"
+authorRole: "Hardware Editor"
 category: "power-charging"
 coverImage: "https://images.unsplash.com/photo-1595756630832-848909a39597?auto=format&fit=crop&w=1200&q=80"
 readingTime: "3 min read"
@@ -38,11 +38,11 @@ Match charger wattage to the device's documented requirement; buying substantial
 
 1. **Solo Ultrabook + Phone Users (65W–100W):** Ideal for MacBook Air, iPad Pro, and iPhone 16 Pro.
 2. **Pro Creators & Dual-Device Desks (140W–160W):** Essential if you run a 16-inch MacBook Pro or Windows workstation alongside a tablet and smartphone.
-3. **Mobile Engineers:** Pair a verified wall charger with a high-discharge PD 3.1 power bank only when its output, regional model, capacity, and safety requirements match the field work.
+3. **Mobile Engineers:** Pair a wall charger with documented output with a high-discharge PD 3.1 power bank only when its output, regional model, capacity, and safety requirements match the field work.
 
 ## A Practical Comparison Checklist
 
-Use the product's verified specifications rather than wattage marketing alone. Compare chargers on the same basis:
+Use the product's manufacturer-stated specifications rather than wattage marketing alone. Compare chargers on the same basis:
 
 | Question | What to verify |
 | --- | --- |

@@ -1,10 +1,14 @@
 import { cache } from 'react';
 import { CategoryInfo, PRODUCT_CATEGORY_IDS } from '@/types/product';
-import { SiteConfig } from '@/types/site-config';
+import { SiteConfig, SiteCopy } from '@/types/site-config';
 import { TABLES, isSupabaseConfigured, selectRows, upsertRows } from './db';
-import { DEFAULT_SITE_CONFIG } from './default-site-config';
+import {
+  DEFAULT_AFFILIATE_DISCLOSURE_TEXT,
+  DEFAULT_SITE_CONFIG,
+  DEFAULT_SITE_COPY,
+} from './default-site-config';
 import { DEFAULT_CATEGORIES } from './defaults';
-import { formatZodError, siteConfigSchema } from './schemas';
+import { formatZodError, mergeSiteCopy, siteConfigSchema, siteCopySchema } from './schemas';
 import { StoreError } from './errors';
 
 /**
@@ -20,6 +24,7 @@ interface SiteConfigRow {
   hero: unknown;
   categories: unknown;
   affiliate_disclosure_text: string | null;
+  site_copy: unknown;
   updated_at: string | null;
 }
 
@@ -62,11 +67,17 @@ export const getSiteConfig = cache(async function getSiteConfig(): Promise<SiteC
   const row = rows[0];
   if (!row) return normalise(DEFAULT_SITE_CONFIG);
 
+  const parsedCopy = siteCopySchema.safeParse(mergeSiteCopy(row.site_copy));
+  const siteCopy: SiteCopy = parsedCopy.success ? parsedCopy.data : DEFAULT_SITE_COPY;
+  const disclosure =
+    row.affiliate_disclosure_text?.trim() || DEFAULT_AFFILIATE_DISCLOSURE_TEXT;
+
   const parsed = siteConfigSchema.safeParse({
     announcement: row.announcement,
     hero: row.hero,
     categories: row.categories,
-    affiliateDisclosureText: row.affiliate_disclosure_text ?? undefined,
+    affiliateDisclosureText: disclosure,
+    siteCopy,
     updatedAt: row.updated_at ?? undefined,
   });
 
@@ -85,6 +96,7 @@ export const getSiteConfig = cache(async function getSiteConfig(): Promise<SiteC
 export async function updateSiteConfig(input: Record<string, unknown>): Promise<SiteConfig> {
   const parsed = siteConfigSchema.safeParse({
     ...input,
+    siteCopy: mergeSiteCopy(input.siteCopy),
     updatedAt: new Date().toISOString(),
   });
   if (!parsed.success) {
@@ -102,6 +114,7 @@ export async function updateSiteConfig(input: Record<string, unknown>): Promise<
         hero: next.hero,
         categories: next.categories,
         affiliate_disclosure_text: next.affiliateDisclosureText,
+        site_copy: next.siteCopy,
         updated_at: next.updatedAt,
       },
     ],

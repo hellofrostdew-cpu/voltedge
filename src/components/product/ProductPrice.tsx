@@ -3,7 +3,7 @@ import { formatPriceCheckedDate } from '@/lib/products/utils';
 import { cn } from '@/lib/utils';
 
 export interface ProductPriceProps {
-  /** Store whose price was verified. */
+  /** Store whose price was checked. */
   storeName?: string;
   /** ISO timestamp or calendar date from the product record. */
   priceCheckedAt?: string;

@@ -7,6 +7,7 @@ import { Footer } from '@/components/layout/Footer';
 import { SiteConfigProvider } from '@/components/providers/SiteConfigProvider';
 import { getSiteConfigSafe } from '@/lib/data/site-config';
 import { getAllProducts } from '@/lib/data/products';
+import { getAllGuidesSafe } from '@/lib/guides';
 import { getSiteUrl } from '@/lib/site-url';
 import { DEFAULT_LOCALE, LOCALE_DIRECTION } from '@/lib/i18n/config';
 import { JsonLd } from '@/components/seo/JsonLd';
@@ -32,11 +33,11 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
   title: {
-    default: 'VoltEdge | Next-Gen Smart Tech, GaN Chargers & Desk Essentials',
-    template: '%s | VoltEdge Hardware Lab',
+    default: 'VoltEdge | Curated Tech Deals, GaN Chargers & Desk Gear',
+    template: '%s | VoltEdge',
   },
   description:
-    'Independent hardware curation for 140W+ GaN III fast chargers, Qi2 15W MagSafe stations, asymmetric monitor light bars, and Thunderbolt 4 desk setups.',
+    'Curated GaN chargers, Qi2 MagSafe stations, monitor light bars, and Thunderbolt 4 workspace gear with checked prices and check dates.',
   keywords: [
     'GaN Charger',
     'UGREEN Nexode Pro',
@@ -49,9 +50,9 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'en_US',
     siteName: 'VoltEdge',
-    title: 'VoltEdge — Next-Gen Smart Tech & Desk Essentials',
+    title: 'VoltEdge — Curated Tech Deals',
     description:
-      'Compare verified deals on 160W GaN chargers, Qi2 MagSafe docks, and studio workspace gear.',
+      'Compare curated GaN chargers, Qi2 MagSafe docks, and workspace gear with checked prices and check dates.',
   },
 };
 
@@ -60,7 +61,11 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [config, products] = await Promise.all([getSiteConfigSafe(), getAllProducts()]);
+  const [config, products, guides] = await Promise.all([
+    getSiteConfigSafe(),
+    getAllProducts(),
+    getAllGuidesSafe(),
+  ]);
 
   return (
     <html lang={DEFAULT_LOCALE} dir={LOCALE_DIRECTION[DEFAULT_LOCALE]} className="dark">
@@ -70,11 +75,12 @@ export default async function RootLayout({
         <SiteConfigProvider
           categories={config.categories}
           affiliateDisclosureText={config.affiliateDisclosureText}
+          siteCopy={config.siteCopy}
         >
           <AnnouncementBar config={config.announcement} products={products} />
           <Header />
           <main className="flex-1">{children}</main>
-          <Footer categories={config.categories} />
+          <Footer categories={config.categories} guides={guides} siteCopy={config.siteCopy} />
           <AnalyticsProviderBootstrap />
           <ConsentBanner />
         </SiteConfigProvider>

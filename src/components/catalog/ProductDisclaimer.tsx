@@ -6,12 +6,11 @@ import { cn } from '@/lib/utils';
 
 /**
  * Affiliate/FTC notice rendered once below product lists and offer tables.
- * The copy is editable in /admin/content; an empty string hides it entirely.
+ * The copy is editable in /admin/content; blanks fall back to compiled legal text
+ * and blank values are rejected by schema validation, so the notice never disappears.
  */
 export function ProductDisclaimer({ className }: { className?: string }) {
   const text = useAffiliateDisclosureText();
-
-  if (!text.trim()) return null;
 
   return (
     <p

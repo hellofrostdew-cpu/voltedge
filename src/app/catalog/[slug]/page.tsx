@@ -24,11 +24,9 @@ import {
   buildProductSchema,
   type BreadcrumbItem,
 } from '@/lib/structured-data';
-import { formatPrice, calculateDiscountPercentage } from '@/lib/utils';
-import { hasDisplayableDiscount } from '@/lib/pricing';
+import { formatPrice } from '@/lib/utils';
 import { AffiliateLink } from '@/components/ui/AffiliateLink';
 import { SafeImage } from '@/components/ui/SafeImage';
-import { CouponBadge } from '@/components/ui/CouponBadge';
 import { VideoEmbed } from '@/components/ui/VideoEmbed';
 import { ProductPrice } from '@/components/product/ProductPrice';
 import { parseVideoUrl } from '@/lib/video';
@@ -40,6 +38,7 @@ import { buildAffiliateClickPayload } from '@/lib/analytics';
 import { CtaLink } from '@/components/analytics/CtaLink';
 import { ProductViewTracker } from '@/components/analytics/ProductViewTracker';
 import { getGuidesForProduct } from '@/lib/guides';
+import { getSiteConfigSafe } from '@/lib/data/site-config';
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
@@ -59,7 +58,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     const bestOffer = getLowestInStockOffer(product);
     const path = `/catalog/${product.slug}`;
     const title = bestOffer
-      ? `${product.name} — Specs & Best Deal (${formatPrice(bestOffer.price)})`
+      ? `${product.name} — Specs & Listed Price (${formatPrice(bestOffer.price)})`
       : `${product.name} — Specs & Availability`;
     return {
       title,
@@ -90,12 +89,15 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     notFound();
   }
 
-  const category = await getCategoryById(product.category);
+  const [category, config] = await Promise.all([
+    getCategoryById(product.category),
+    getSiteConfigSafe(),
+  ]);
+  const copy = config.siteCopy.productPage;
   const bestOffer = getLowestInStockOffer(product);
   const primaryTrackingUrl = bestOffer
     ? resolveOfferTrackingUrl(bestOffer, product.slug, 'product-main')
     : null;
-  const hasDiscount = hasDisplayableDiscount(bestOffer);
   const video = parseVideoUrl(product.videoUrl);
   const relatedProducts = (await getProductsByCategory(product.category))
     .filter((p) => p.id !== product.id)
@@ -155,7 +157,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             />
             <div className="absolute top-4 left-4 flex gap-2">
               {product.brand && <Badge variant="electric">{product.brand}</Badge>}
-              {product.bestseller && <Badge variant="violet">⚡ Category Bestseller</Badge>}
+              {product.bestseller && <Badge variant="violet">⚡ {copy.featuredBadge}</Badge>}
             </div>
           </div>
 
@@ -186,7 +188,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               {product.brand && (
                 <>
                   <span className="text-xs font-bold uppercase tracking-wider text-sky-400">
-                    {product.brand} Official Spec
+                    {product.brand} {copy.brandSpecLabel}
                   </span>
                   <span>•</span>
                 </>
@@ -209,28 +211,18 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <span className="text-xs font-semibold text-sky-300 uppercase tracking-wide">
-                  {bestOffer ? 'Lowest Verified Partner Price' : 'No currently listed in-stock offer'}
+                  {bestOffer ? copy.priceLabel : copy.noOfferLabel}
                 </span>
                 <div className="flex items-baseline gap-3 mt-1">
                   <span className="text-3xl font-extrabold text-white">
                     {bestOffer ? formatPrice(bestOffer.price) : '—'}
                   </span>
-                  {hasDiscount && bestOffer?.originalPrice ? (
-                    <span className="text-sm text-slate-400 line-through">
-                      {formatPrice(bestOffer.originalPrice)}
-                    </span>
-                  ) : null}
-                  {hasDiscount && bestOffer ? (
-                    <Badge variant="emerald">
-                      Save {calculateDiscountPercentage(bestOffer.price, bestOffer.originalPrice)}%
-                    </Badge>
-                  ) : null}
                 </div>
                 <p className="text-xs text-slate-400 mt-1">
                   {bestOffer ? (
-                    <>Sold via <strong className="text-slate-200">{bestOffer.storeName}</strong></>
+                    <>{copy.soldViaPrefix} <strong className="text-slate-200">{bestOffer.storeName}</strong></>
                   ) : (
-                    'Check merchant availability for current stock and pricing.'
+                    copy.noOfferHelp
                   )}
                 </p>
                 {bestOffer ? (
@@ -240,11 +232,6 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                     className="mt-1"
                   />
                 ) : null}
-                {bestOffer && product.customDiscountBadge && !product.promoCode && (
-                  <p className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-400/10 px-2.5 py-1 text-[11px] font-bold text-amber-200">
-                    🔥 {product.customDiscountBadge}
-                  </p>
-                )}
               </div>
 
               {bestOffer && primaryTrackingUrl ? (
@@ -257,7 +244,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                   })}
                   className="w-full sm:w-auto rounded-xl bg-gradient-to-r from-sky-400 to-blue-600 px-6 py-3.5 text-sm font-extrabold text-slate-950 hover:brightness-110 shadow-lg"
                 >
-                  Buy at {bestOffer.storeName.split(' ')[0]} <ExternalLink className="ml-2 h-4 w-4" />
+                  {copy.buyAtPrefix} {bestOffer.storeName.split(' ')[0]} <ExternalLink className="ml-2 h-4 w-4" />
                 </AffiliateLink>
               ) : (
                 <CtaLink
@@ -268,31 +255,21 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                   sourcePageType="product"
                   className="w-full sm:w-auto rounded-xl border border-slate-600 bg-slate-800 px-6 py-3.5 text-sm font-extrabold text-slate-100 hover:border-sky-400/50"
                 >
-                  Check availability
+                  {copy.checkAvailabilityLabel}
                 </CtaLink>
               )}
             </div>
 
-            {bestOffer && product.promoCode && (
-              <div className="mt-4">
-                <CouponBadge
-                  variant="full"
-                  code={product.promoCode}
-                  callout={product.customDiscountBadge}
-                />
-              </div>
-            )}
           </div>
 
           {/* Multi-Store Offer Comparison Table */}
           <div className="space-y-3">
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-              <Zap className="h-4 w-4 text-sky-400" /> Compare Verified Merchant Offers
+              <Zap className="h-4 w-4 text-sky-400" /> {copy.compareOffersHeading}
             </h2>
             <div className="space-y-2.5">
               {product.offers.map((offer) => {
                 const offerUrl = resolveOfferTrackingUrl(offer, product.slug, 'product-offer');
-                const offerHasDiscount = hasDisplayableDiscount(offer);
                 const offerHasValidPrice = Number.isFinite(offer.price) && offer.price > 0;
                 return (
                   <div
@@ -304,14 +281,11 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                       <div>
                         <div className="flex flex-wrap items-center gap-1.5">
                           <p className="text-xs font-bold text-white">{offer.storeName}</p>
-                          {offer.dealTag && (
-                            <span className="rounded border border-amber-400/40 bg-amber-400/10 px-1.5 py-0.5 text-[10px] font-bold text-amber-200">
-                              {offer.dealTag}
-                            </span>
-                          )}
                         </div>
                         <p className="text-[11px] text-slate-400">
-                          {offer.inStock ? 'In Stock • Buyer Protection Included' : 'Out of Stock'}
+                          {offer.inStock
+                            ? `${copy.availableStatus} • ${copy.termsNote}`
+                            : copy.unavailableStatus}
                         </p>
                       </div>
                     </div>
@@ -321,11 +295,6 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                         <span className="text-base font-extrabold text-white">
                           {offerHasValidPrice ? formatPrice(offer.price) : '—'}
                         </span>
-                        {offerHasDiscount && offer.originalPrice ? (
-                          <span className="block text-[11px] text-slate-500 line-through">
-                            {formatPrice(offer.originalPrice)}
-                          </span>
-                        ) : null}
                       </div>
                       <AffiliateLink
                         href={offerUrl}
@@ -336,7 +305,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                         })}
                         className="rounded-lg border border-sky-400/40 bg-sky-500/10 px-3.5 py-2 text-xs font-bold text-sky-300 hover:bg-sky-500/20"
                       >
-                        {offer.inStock ? 'View Deal' : 'Check availability'} <ExternalLink className="ml-1.5 h-3 w-3" />
+                        {offer.inStock ? copy.offerAvailableCta : copy.offerUnavailableCta} <ExternalLink className="ml-1.5 h-3 w-3" />
                       </AffiliateLink>
                     </div>
                   </div>
@@ -349,7 +318,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
           {/* Technical Specifications Table */}
           <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-5">
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-200 mb-3 flex items-center gap-1.5">
-              <Cpu className="h-4 w-4 text-purple-400" /> Hardware Specifications
+              <Cpu className="h-4 w-4 text-purple-400" /> {copy.specsHeading}
             </h2>
             <dl className="divide-y divide-slate-800/80 text-xs">
               {product.specs.map((spec) => (
@@ -364,7 +333,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
           {/* FTC Micro-Compliance Note */}
           <p className="flex items-center gap-2 text-[11px] text-slate-400">
             <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
-            Outbound links are monetized via Awin (ID: 3117636). Prices are updated regularly from merchant feeds.
+            {copy.affiliateNote}
           </p>
         </div>
       </div>
@@ -374,10 +343,10 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
         <section className="pt-10 border-t border-slate-800/80">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <Badge variant="violet" className="mb-2">▶ Hardware in Action</Badge>
-              <h2 className="text-2xl font-extrabold text-white">Video Review</h2>
+              <Badge variant="violet" className="mb-2">▶ {copy.videoBadge}</Badge>
+              <h2 className="text-2xl font-extrabold text-white">{copy.videoHeading}</h2>
               <p className="mt-1 text-xs text-slate-400">
-                Hands-on look at the {product.brand} hardware, ports and real-world thermals.
+                {copy.videoCaption.replace('{brand}', product.brand ?? '').replace(/\s+/g, ' ').trim()}
               </p>
             </div>
             <a
@@ -398,10 +367,10 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       {relatedGuides.length > 0 && (
         <section className="pt-10 border-t border-slate-800/80">
           <div className="mb-6">
-            <Badge variant="electric" className="mb-2">Buying Guidance</Badge>
-            <h2 className="text-2xl font-extrabold text-white">Guides for This Product</h2>
+            <Badge variant="electric" className="mb-2">{copy.relatedGuidesBadge}</Badge>
+            <h2 className="text-2xl font-extrabold text-white">{copy.relatedGuidesHeading}</h2>
             <p className="mt-1 text-sm text-slate-400">
-              Relevant buying checks and comparisons that reference this product.
+              {copy.relatedGuidesIntro}
             </p>
           </div>
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -415,7 +384,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                   <p className="mt-2 text-xs leading-relaxed text-slate-400">
                     {relatedGuide.frontmatter.excerpt}
                   </p>
-                  <p className="mt-4 text-xs font-semibold text-sky-300">Read guide →</p>
+                  <p className="mt-4 text-xs font-semibold text-sky-300">{copy.readGuideLabel}</p>
                 </Link>
               </li>
             ))}
@@ -427,7 +396,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       {relatedProducts.length > 0 && (
         <section className="pt-10 border-t border-slate-800/80">
           <h2 className="text-2xl font-extrabold text-white mb-6">
-            Compatible Gear in {category?.shortName}
+            {copy.relatedProductsPrefix} {category?.shortName}
           </h2>
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {relatedProducts.map((rel) => (

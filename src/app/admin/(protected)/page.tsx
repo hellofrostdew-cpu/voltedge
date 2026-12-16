@@ -190,11 +190,11 @@ export default async function AdminDashboardPage() {
             <ul className="space-y-2 text-[11px] leading-relaxed text-emerald-200/80">
               <li className="flex gap-2">
                 <Lock className="mt-0.5 h-3 w-3 shrink-0" />
-                FTC disclosure text is hardcoded in the footer and cannot be edited here.
+                FTC disclosure text is editable in Content → Shared page copy. Blank values are rejected and a compiled legal fallback always renders.
               </li>
               <li className="flex gap-2">
                 <Lock className="mt-0.5 h-3 w-3 shrink-0" />
-                Awin Publisher ID <strong>3117636</strong> is read from the environment.
+                Awin Publisher ID is read from the environment and is not shown on public pages.
               </li>
               <li className="flex gap-2">
                 <Lock className="mt-0.5 h-3 w-3 shrink-0" />

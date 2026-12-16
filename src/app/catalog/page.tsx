@@ -6,18 +6,20 @@ import { CatalogClient } from '@/components/catalog/CatalogClient';
 import { Badge } from '@/components/ui/Badge';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { buildBreadcrumbSchema } from '@/lib/structured-data';
+import { getSiteConfigSafe } from '@/lib/data/site-config';
 
 export const runtime = 'edge';
 
 export const metadata: Metadata = {
-  title: 'Interactive Smart Tech Catalog — GaN Chargers, MagSafe & Desk Gear',
+  title: 'Curated Tech Deals Catalog — GaN Chargers, Qi2 & Desk Gear',
   description:
-    'Filter and compare 160W GaN III chargers, Qi2 15W MagSafe stations, Ra98 monitor light bars, and 40Gbps Thunderbolt 4 hubs by technical specifications.',
+    'Filter curated GaN chargers, Qi2 MagSafe stations, monitor light bars, and Thunderbolt 4 docks by listed specifications, with checked prices and check dates.',
   alternates: { canonical: '/catalog', languages: languageAlternates('/catalog') },
 };
 
 export default async function CatalogPage() {
-  const products = await getAllProducts();
+  const [products, config] = await Promise.all([getAllProducts(), getSiteConfigSafe()]);
+  const copy = config.siteCopy.catalog;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -28,15 +30,11 @@ export default async function CatalogPage() {
         ])}
       />
       <div className="mb-8 space-y-2">
-        <Badge variant="electric">⚡ Interactive Hardware Database</Badge>
+        <Badge variant="electric">⚡ {copy.badge}</Badge>
         <h1 className="text-3xl sm:text-4xl font-extrabold text-white">
-          Smart Tech & Desk Essentials Catalog
+          {copy.heading}
         </h1>
-        <p className="text-sm text-slate-400 max-w-2xl">
-          Search by technical specification (e.g., <code className="text-sky-300">140W</code>,{' '}
-          <code className="text-sky-300">Qi2</code>, <code className="text-sky-300">40Gbps</code>,{' '}
-          <code className="text-sky-300">LDAC</code>) or filter by workspace category below.
-        </p>
+        <p className="text-sm text-slate-400 max-w-2xl">{copy.intro}</p>
       </div>
 
       <Suspense

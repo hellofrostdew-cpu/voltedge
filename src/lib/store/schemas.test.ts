@@ -31,28 +31,101 @@ describe('siteConfigSchema affiliate disclosure', () => {
     expect(parsed.affiliateDisclosureText).toBe(DEFAULT_AFFILIATE_DISCLOSURE_TEXT);
   });
 
-  it('preserves an empty string so the notice can be hidden', async () => {
+  it('rejects an empty string so the disclosure cannot be hidden', async () => {
     const { siteConfigSchema } = await import('./schemas');
     const { DEFAULT_SITE_CONFIG } = await import('./default-site-config');
 
-    const parsed = siteConfigSchema.parse({
-      ...DEFAULT_SITE_CONFIG,
-      affiliateDisclosureText: '',
-    });
-
-    expect(parsed.affiliateDisclosureText).toBe('');
+    expect(
+      siteConfigSchema.safeParse({
+        ...DEFAULT_SITE_CONFIG,
+        affiliateDisclosureText: '',
+      }).success
+    ).toBe(false);
   });
 
-  it('trims whitespace-only input to an empty string', async () => {
+  it('rejects whitespace-only input', async () => {
     const { siteConfigSchema } = await import('./schemas');
     const { DEFAULT_SITE_CONFIG } = await import('./default-site-config');
 
-    const parsed = siteConfigSchema.parse({
-      ...DEFAULT_SITE_CONFIG,
-      affiliateDisclosureText: '   ',
-    });
+    expect(
+      siteConfigSchema.safeParse({
+        ...DEFAULT_SITE_CONFIG,
+        affiliateDisclosureText: '   ',
+      }).success
+    ).toBe(false);
+  });
+});
 
-    expect(parsed.affiliateDisclosureText).toBe('');
+describe('siteCopySchema and announcement Option B', () => {
+  it('fills absent site_copy keys from compiled defaults while keeping stored values', async () => {
+    const { mergeSiteCopy, siteCopySchema } = await import('./schemas');
+    const { DEFAULT_SITE_COPY } = await import('./default-site-config');
+
+    const merged = mergeSiteCopy({
+      footer: { copyrightName: 'Custom Name' },
+      notFound: { heading: 'Custom 404' },
+    });
+    const parsed = siteCopySchema.parse(merged);
+
+    expect(parsed.footer.copyrightName).toBe('Custom Name');
+    expect(parsed.footer.disclosureText).toBe(DEFAULT_SITE_COPY.footer.disclosureText);
+    expect(parsed.notFound.heading).toBe('Custom 404');
+    expect(parsed.home.trust.items).toHaveLength(4);
+    expect(mergeSiteCopy('bad')).toEqual(DEFAULT_SITE_COPY);
+  });
+
+  it('rejects blank required copy fields and empty trust arrays', async () => {
+    const { DEFAULT_SITE_COPY } = await import('./default-site-config');
+    const { siteCopySchema } = await import('./schemas');
+
+    expect(
+      siteCopySchema.safeParse({
+        ...DEFAULT_SITE_COPY,
+        footer: { ...DEFAULT_SITE_COPY.footer, disclosureText: '' },
+      }).success
+    ).toBe(false);
+    expect(
+      siteCopySchema.safeParse({
+        ...DEFAULT_SITE_COPY,
+        home: { ...DEFAULT_SITE_COPY.home, trust: { items: [] } },
+      }).success
+    ).toBe(false);
+  });
+
+  it('accepts only the new announcement fields and rejects retired strings', async () => {
+    const { DEFAULT_SITE_CONFIG } = await import('./default-site-config');
+    const { siteConfigSchema } = await import('./schemas');
+
+    const parsed = siteConfigSchema.parse(DEFAULT_SITE_CONFIG);
+    expect(parsed.announcement.badgeLabel).toBe('Curated');
+    expect(parsed.announcement.affiliateLabel).toBe('Awin Affiliate');
+    expect(parsed.announcement.linkLabel).toBe('Affiliate Disclosure');
+    expect(parsed.announcement.linkHref).toBe('/legal/affiliate-disclosure');
+    expect('primaryText' in parsed.announcement).toBe(false);
+    const withRetiredField = siteConfigSchema.parse({
+      ...DEFAULT_SITE_CONFIG,
+      announcement: {
+        ...DEFAULT_SITE_CONFIG.announcement,
+        primaryText: 'Old field',
+        secondaryText: 'Old secondary',
+        complianceText: 'Old compliance',
+      },
+    });
+    expect('primaryText' in withRetiredField.announcement).toBe(false);
+    expect('secondaryText' in withRetiredField.announcement).toBe(false);
+    expect('complianceText' in withRetiredField.announcement).toBe(false);
+    expect(
+      siteConfigSchema.safeParse({
+        ...DEFAULT_SITE_CONFIG,
+        announcement: {
+          visible: true,
+          badgeLabel: '',
+          affiliateLabel: 'Awin Affiliate',
+          linkLabel: 'Affiliate Disclosure',
+          linkHref: '/legal/affiliate-disclosure',
+        },
+      }).success
+    ).toBe(false);
   });
 });
 

@@ -4,7 +4,7 @@ excerpt: "The optical science behind Ra98 CRI screenbars, zero-glare asymmetrica
 publishedAt: "2026-02-01"
 updatedAt: "2026-12-10"
 author: "Marcus Vance"
-authorRole: "Senior Hardware Test Engineer"
+authorRole: "Hardware Editor"
 category: "desk-setup"
 coverImage: "https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=1200&q=80"
 readingTime: "2 min read"

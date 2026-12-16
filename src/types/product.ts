@@ -33,7 +33,7 @@ export interface StoreOffer {
   inStock: boolean;
   /** Legacy partner badge kept for existing records. */
   badge?: 'official' | 'bestseller' | 'fast-ship';
-  /** Free-text deal tag shown to shoppers, e.g. "⚡ Flash Deal". */
+  /** Legacy stored field; preserved in data but not rendered publicly. */
   dealTag?: string;
   /** Tags derived from this offer's own store; no hardcoded brand tags. */
   tags?: string[];
@@ -55,9 +55,9 @@ export interface Product {
   reviewCount: number;
   featured?: boolean;
   bestseller?: boolean;
-  /** Optional coupon/promo code shown on the card and detail page. */
+  /** Legacy stored field; preserved in data but not rendered publicly. */
   promoCode?: string;
-  /** Optional custom discount callout, e.g. "Flash Sale: Extra 20% Off". */
+  /** Legacy stored field; preserved in data but not rendered publicly. */
   customDiscountBadge?: string;
   /** YouTube / Vimeo / direct MP4 showcase video. */
   videoUrl?: string;

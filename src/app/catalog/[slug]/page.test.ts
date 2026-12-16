@@ -68,14 +68,18 @@ beforeEach(() => {
 });
 
 describe('ProductDetail accurate in-stock rendering + metadata', () => {
-  it('renders accurate price + discount + originalPrice for in-stock discount', async () => {
+  it('renders only the checked price and never stored originalPrice or savings', async () => {
     mocks.getProductBySlug.mockResolvedValue(makeProduct([offer({ price: 20, originalPrice: 25 })]));
     const html = await renderPage();
     expect(html).toContain('$20.00');
-    expect(html).toContain('$25.00');
-    expect(html).toContain('Save 20%');
+    expect(html).toContain('Lowest Checked Price');
     expect(html).toContain('Buy at Merchant');
-    expect(html).not.toContain('No currently listed in-stock offer');
+    expect(html).not.toContain('$25.00');
+    expect(html).not.toContain('Save 20%');
+    expect(html).not.toContain('No current offer listed');
+    expect(html).not.toContain('Buyer Protection');
+    expect(html).not.toContain('In Stock');
+    expect(html).not.toContain('Out of Stock');
   });
 
   it('renders currently valid in-stock + positive + undiscounted output', async () => {
@@ -83,7 +87,7 @@ describe('ProductDetail accurate in-stock rendering + metadata', () => {
     const html = await renderPage();
     expect(html).toContain('$20.00');
     expect(html).not.toContain('Save ');
-    expect(html).not.toContain('No currently listed in-stock offer');
+    expect(html).not.toContain('No current offer listed');
   });
 
   it('renders safe no-in-stock + all-out-of-stock + no-offer states', async () => {
@@ -95,21 +99,56 @@ describe('ProductDetail accurate in-stock rendering + metadata', () => {
     ]) {
       mocks.getProductBySlug.mockResolvedValue(makeProduct(offers));
       const html = await renderPage();
-      expect(html).toContain('No currently listed in-stock offer');
+      expect(html).toContain('No current offer listed');
       expect(html).toContain('Check availability');
       expect(html).not.toContain('Save ');
       expect(html).not.toContain('$0.00');
       expect(html).not.toContain('Buy at ');
       expect(html).not.toContain('https://www.awin1.com/');
+      expect(html).not.toContain('Buyer Protection');
+      expect(html).not.toContain('In Stock');
+      expect(html).not.toContain('Out of Stock');
     }
   });
 
-  it('does not render discount when originalPrice is invalid + lower + equal + not in-stock', async () => {
+  it('never renders discounts for any originalPrice shape', async () => {
     const invalidOriginals = [undefined, Number.NaN, Number.POSITIVE_INFINITY, 0, 10, 20, 15];
     for (const originalPrice of invalidOriginals) {
       mocks.getProductBySlug.mockResolvedValue(makeProduct([offer({ price: 20, originalPrice })]));
       expect(await renderPage()).not.toContain('Save ');
     }
+  });
+
+  it('does not render stored promo codes, discount callouts or deal tags', async () => {
+    mocks.getProductBySlug.mockResolvedValue(
+      makeProduct([
+        offer({ price: 20, originalPrice: 25, dealTag: '⚡ Flash Deal' }),
+      ], {
+        promoCode: 'SAVE10',
+        customDiscountBadge: 'Flash Sale: Extra 20% Off',
+      })
+    );
+    const html = await renderPage();
+    expect(html).not.toContain('SAVE10');
+    expect(html).not.toContain('Flash Sale');
+    expect(html).not.toContain('Flash Deal');
+    expect(html).not.toContain('Save 20%');
+  });
+
+  it('renders honest availability wording and merchant terms for offers', async () => {
+    mocks.getProductBySlug.mockResolvedValue(
+      makeProduct([
+        offer({ price: 20, inStock: true }),
+        offer({ storeName: 'Other Merchant', price: 22, inStock: false }),
+      ])
+    );
+    const html = await renderPage();
+    expect(html).toContain('Listed as available when checked');
+    expect(html).toContain('Merchant terms apply at checkout');
+    expect(html).toContain('No current listing shown');
+    expect(html).toContain('View listing');
+    expect(html).not.toContain('Buyer Protection');
+    expect(html).not.toContain('3117636');
   });
 
   it('generates SEO title with price for lowest in-stock offer', async () => {
@@ -120,7 +159,7 @@ describe('ProductDetail accurate in-stock rendering + metadata', () => {
         offer({ price: 20, inStock: true }),
       ])
     );
-    expect(await metadataTitle()).toBe('Test Product — Specs & Best Deal ($20.00)');
+    expect(await metadataTitle()).toBe('Test Product — Specs & Listed Price ($20.00)');
   });
 
   it('generates availability SEO title without price when no in-stock offer exists', async () => {
@@ -140,6 +179,6 @@ describe('ProductDetail accurate in-stock rendering + metadata', () => {
 
   it('renders no checked label for legacy products without a date', async () => {
     mocks.getProductBySlug.mockResolvedValue(makeProduct([offer({ price: 20 })]));
-    expect(await renderPage()).not.toContain('checked');
+    expect(await renderPage()).not.toContain('checked 15 Dec 2026');
   });
 });

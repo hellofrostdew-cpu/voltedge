@@ -4,7 +4,7 @@ excerpt: "A precise comparison of USB4 and Thunderbolt 4 data, display, power, c
 publishedAt: "2026-12-10"
 updatedAt: "2026-12-10"
 author: "Marcus Vance"
-authorRole: "Senior Hardware Test Engineer"
+authorRole: "Hardware Editor"
 category: "desk-setup"
 coverImage: "https://ae-pic-a1.aliexpress-media.com/kf/S4d7ac92855a44fb58842b09319e18581z.png"
 readingTime: "7 min read"
@@ -178,19 +178,19 @@ Apple, Windows, and Linux devices can differ. Check operating-system requirement
 - charging is separate;
 - your host port doesn’t support USB4 / Thunderbolt.
 
-### Choose verified USB4 when
+### Choose USB4 when requirements are confirmed
 
 - host and peripheral support USB4;
 - you need 20Gbps or 40Gbps as documented;
-- display requirements are verified;
+- display requirements are confirmed;
 - Thunderbolt-specific minimums aren’t required;
 - price / simplicity matter.
 
-### Choose verified Thunderbolt 4 when
+### Choose Thunderbolt 4 when requirements are confirmed
 
 - host, dock, cables, and peripherals are certified;
 - you need the guaranteed feature minimums;
-- you need 40Gbps plus verified display, PCIe, and hub requirements;
+- you need 40Gbps plus confirmed display, PCIe, and hub requirements;
 - shared bandwidth and displays have been checked;
 - your actual host port supports it.
 

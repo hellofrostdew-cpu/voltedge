@@ -166,7 +166,7 @@ export function ProductsManager({
               <tr>
                 <th className="px-4 py-3 font-bold">Product</th>
                 <th className="px-4 py-3 font-bold">Category</th>
-                <th className="px-4 py-3 font-bold">Best price</th>
+                <th className="px-4 py-3 font-bold">Lowest listed price</th>
                 <th className="px-4 py-3 font-bold">Status</th>
                 <th className="px-4 py-3 font-bold">Updated</th>
                 <th className="px-4 py-3 text-right font-bold">Actions</th>
@@ -190,11 +190,6 @@ export function ProductsManager({
                       {best ? (
                         <>
                           <span className="font-bold text-white">{formatPrice(best.price)}</span>
-                          {best.originalPrice && (
-                            <span className="ml-1.5 text-[11px] text-slate-500 line-through">
-                              {formatPrice(best.originalPrice)}
-                            </span>
-                          )}
                         </>
                       ) : (
                         <span className="text-slate-500">—</span>
@@ -223,7 +218,7 @@ export function ProductsManager({
                         )}
                         {product.bestseller && (
                           <span className="rounded border border-sky-400/30 bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-sky-300">
-                            Best
+                            Featured
                           </span>
                         )}
                       </div>

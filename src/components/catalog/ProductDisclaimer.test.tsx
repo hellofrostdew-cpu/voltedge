@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { ProductDisclaimer } from './ProductDisclaimer';
 import { SiteConfigProvider } from '@/components/providers/SiteConfigProvider';
+import { DEFAULT_AFFILIATE_DISCLOSURE_TEXT } from '@/lib/store/default-site-config';
 
 function render(text: string): string {
   return renderToStaticMarkup(
@@ -28,11 +29,14 @@ describe('ProductDisclaimer', () => {
     expect(html).toContain('text-gray-400');
   });
 
-  it('renders nothing when the admin clears the field', () => {
-    expect(render('')).toBe('');
+  it('falls back to compiled legal text when the stored value is blank', () => {
+    const html = render('');
+    expect(html).toContain(DEFAULT_AFFILIATE_DISCLOSURE_TEXT);
+    expect(html).not.toBe('');
   });
 
-  it('renders nothing for whitespace-only values', () => {
-    expect(render('   \n\t  ')).toBe('');
+  it('falls back for whitespace-only values', () => {
+    const html = render('   \n\t  ');
+    expect(html).toContain(DEFAULT_AFFILIATE_DISCLOSURE_TEXT);
   });
 });
