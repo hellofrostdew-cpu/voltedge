@@ -17,7 +17,7 @@ export default function TermsOfServicePage() {
 
         <div className="space-y-4 text-sm text-slate-300 leading-relaxed">
           <p>
-            By accessing VoltEdge, you agree to these Terms of Service. VoltEdge operates as an informational hardware curation and price comparison platform, not a direct merchant of record.
+            By accessing VoltEdge, you agree to these Terms of Service. VoltEdge operates as an informational hardware curation publication, not a direct merchant of record.
           </p>
           <h2 className="text-lg font-bold text-white pt-2">Pricing &amp; Availability Information</h2>
           <p>

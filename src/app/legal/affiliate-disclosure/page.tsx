@@ -20,7 +20,7 @@ export default function AffiliateDisclosurePage() {
             In compliance with the Federal Trade Commission (FTC) guidelines (16 CFR Part 255), please assume the following about links and posts on <strong>VoltEdge</strong>:
           </p>
           <p>
-            Any outbound link on VoltEdge directing to external retailers—including <strong>UGREEN</strong>, <strong>Anker</strong>, and <strong>AliExpress US</strong>—is an affiliate link routed through the <strong>Awin Affiliate Network</strong>. If you click on these links and purchase an item, VoltEdge receives a small affiliate commission at <strong>no additional cost to you</strong>.
+            Any outbound buy link on VoltEdge currently routes through the <strong>Awin Affiliate Network</strong> to an AliExpress listing. If you click on these links and purchase an item, VoltEdge receives a small affiliate commission at <strong>no additional cost to you</strong>.
           </p>
           <h2 className="text-lg font-bold text-white pt-2">Editorial Integrity</h2>
           <p>

@@ -54,7 +54,7 @@ function toDraft(guide?: Guide | null): GuideDraft {
       publishedAt: today(),
       updatedAt: today(),
       author: 'VoltEdge Editorial',
-      authorRole: 'Hardware Test Engineer',
+      authorRole: 'Editorial Team',
       category: 'power-charging',
       coverImage: '',
       readingTime: '6 min read',

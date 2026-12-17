@@ -72,7 +72,9 @@ describe('ProductDetail accurate in-stock rendering + metadata', () => {
     mocks.getProductBySlug.mockResolvedValue(makeProduct([offer({ price: 20, originalPrice: 25 })]));
     const html = await renderPage();
     expect(html).toContain('$20.00');
-    expect(html).toContain('Lowest Checked Price');
+    expect(html).toContain('Checked AliExpress price');
+    expect(html).toContain('AliExpress offer');
+    expect(html).toContain('Affiliate link: VoltEdge may earn a commission from Awin/AliExpress at no extra cost to you.');
     expect(html).toContain('Buy at Merchant');
     expect(html).not.toContain('$25.00');
     expect(html).not.toContain('Save 20%');

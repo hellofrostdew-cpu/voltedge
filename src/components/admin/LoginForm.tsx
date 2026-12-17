@@ -73,13 +73,6 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
         {busy ? 'Verifying…' : 'Unlock console'}
       </button>
-
-      <p className="text-center text-[11px] leading-relaxed text-slate-500">
-        Sessions last 8 hours and are stored in a signed, HTTP-only cookie.
-        <br />
-        In development the fallback password is <code className="text-slate-300">voltedge-dev</code>{' '}
-        unless <code className="text-slate-300">ADMIN_PASSWORD</code> is set.
-      </p>
     </form>
   );
 }

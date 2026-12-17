@@ -97,12 +97,12 @@ export const DEFAULT_SITE_COPY: SiteCopy = {
     resetFiltersLabel: 'Reset All Filters',
   },
   productPage: {
-    priceLabel: 'Lowest Checked Price',
+    priceLabel: 'Checked AliExpress price',
     soldViaPrefix: 'Sold via',
     buyAtPrefix: 'Buy at',
     noOfferLabel: 'No current offer listed',
     noOfferHelp: 'Check current availability and terms with the merchant.',
-    compareOffersHeading: 'Compare Merchant Offers',
+    compareOffersHeading: 'AliExpress offer',
     availableStatus: 'Listed as available when checked',
     unavailableStatus: 'No current listing shown',
     termsNote: 'Merchant terms apply at checkout',
@@ -113,7 +113,7 @@ export const DEFAULT_SITE_COPY: SiteCopy = {
     featuredBadge: 'Featured',
     specsHeading: 'Hardware Specifications',
     affiliateNote:
-      'Affiliate links support VoltEdge at no extra cost to you. Prices are checked manually; the date shown records the latest check.',
+      'Affiliate link: VoltEdge may earn a commission from Awin/AliExpress at no extra cost to you.',
     videoBadge: 'Product Video',
     videoHeading: 'Product Overview',
     videoCaption:
@@ -150,7 +150,7 @@ export const DEFAULT_SITE_COPY: SiteCopy = {
     disclosureText:
       'FTC Affiliate Disclosure: VoltEdge is an independent tech curation publication. Outbound buy links currently go through the Awin Affiliate Network to AliExpress listings. When you click an outbound link and make a purchase, we may earn a commission at no additional cost to you.',
     blurb:
-      'Curation for GaN chargers, Qi2 MagSafe stations, monitor lighting, and Thunderbolt 4 workspace gear, with checked prices and check dates shown on each product.',
+      'Curation for GaN chargers, Qi2 MagSafe stations, monitor lighting, and USB-C hubs and desk accessories, with checked prices and check dates shown on each product.',
     categoriesHeading: 'Curated Categories',
     guidesHeading: 'Buying Guides',
     legalHeading: 'Legal & Transparency',

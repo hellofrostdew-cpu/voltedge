@@ -2,9 +2,9 @@
 title: "Best 100W MacBook Charger in 2026: Buying Checklist"
 excerpt: "How to choose a MacBook charger with documented 100W charging support, including PD negotiation, port sharing, GaN, region, cables, and alternatives."
 publishedAt: "2026-12-10"
-updatedAt: "2026-12-10"
-author: "Marcus Vance"
-authorRole: "Hardware Editor"
+updatedAt: "2026-12-17"
+author: "VoltEdge Editorial"
+authorRole: "Editorial Team"
 category: "power-charging"
 coverImage: "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=1200&q=80"
 readingTime: "7 min read"
@@ -84,7 +84,7 @@ Check which PD version and profiles the manufacturer documents. A charger can sa
 
 ### GaN III or silicon?
 
-**GaN / GaN III** can help reduce size, heat, and weight when the manufacturer verifies it; it is not a separate charging protocol. Compare manufacturer-stated output, shared power, ports, thermal operation guidance, certifications, and warranty. A small GaN charger can still be insufficient if it cannot deliver enough power. See [Best GaN III Fast Chargers](/guides/best-gan-chargers-2026).
+**GaN / GaN III** is a charger construction technology, not a separate charging protocol. GaN chargers can be smaller or run cooler depending on their design, but sustained output still depends on thermal limits and implementation. Compare manufacturer-stated output, shared power, ports, thermal guidance, listed certifications, and warranty. A small GaN charger can still be insufficient if it cannot deliver enough power. See [Best GaN III Fast Chargers](/guides/best-gan-chargers-2026).
 
 ### Port count
 
@@ -116,7 +116,7 @@ Ask whether “100W” is per port or total. With multiple ports, connected devi
 - Choose a sufficiently rated cable.
 - Choose per-port output or a shared-power configuration that leaves 100W available to the MacBook.
 - Match region and case/workspace requirements.
-- Choose a 140W or 160W charger only if its relevant port verifies that output.
+- Choose a 140W or 160W charger only if the manufacturer documents that output for the relevant port.
 
 ### If your MacBook lists less than 100W
 
@@ -178,7 +178,7 @@ No. The MacBook must support it, the charger’s relevant port must provide it, 
 
 ### Does a 160W charger safely charge a 100W MacBook?
 
-It can negotiate 100W if all other links support it; it doesn’t force 160W. Verify exact model and PD profiles. Safe charging still requires a compatible certified charger and cable.
+It can negotiate 100W if all other links support it; it doesn’t force 160W. Verify exact model and PD profiles. Safe charging still requires a compatible charger and cable with documented ratings.
 
 ### Is GaN required for 100W?
 

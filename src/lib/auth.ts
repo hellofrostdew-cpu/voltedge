@@ -8,9 +8,6 @@
 export const SESSION_COOKIE = 've_admin_session';
 export const SESSION_TTL_SECONDS = 60 * 60 * 8; // 8 hours
 
-const DEV_PASSWORD = 'voltedge-dev';
-const DEV_SECRET = 'voltedge-dev-session-secret-change-me';
-
 interface SessionPayload {
   sub: 'admin';
   iat: number;
@@ -20,18 +17,14 @@ interface SessionPayload {
 /**
  * Returns the configured password, or null when authentication is impossible.
  *
- * Production refuses to fall back to a shared default — a hardcoded password is
- * a public vulnerability. Development gets a documented fallback so a fresh
- * clone is usable immediately.
+ * Authentication fails closed in every environment: there is no shared
+ * fallback password, and a missing, empty, or short configured value cannot
+ * authenticate.
  */
 export function getAdminPassword(): string | null {
   const configured = process.env.ADMIN_PASSWORD?.trim();
-  if (configured && configured.length >= 8) return configured;
-  if (configured && configured.length > 0 && process.env.NODE_ENV !== 'production') {
-    return configured;
-  }
-  if (process.env.NODE_ENV !== 'production') return DEV_PASSWORD;
-  return null;
+  if (!configured || configured.length < 8) return null;
+  return configured;
 }
 
 export function isProductionWithoutPassword(): boolean {
@@ -40,9 +33,8 @@ export function isProductionWithoutPassword(): boolean {
 
 function sessionSecret(): string | null {
   const configured = process.env.ADMIN_SESSION_SECRET?.trim();
-  if (configured && configured.length >= 16) return configured;
-  if (process.env.NODE_ENV !== 'production') return DEV_SECRET;
-  return null;
+  if (!configured || configured.length < 16) return null;
+  return configured;
 }
 
 /* ------------------------------ encoding --------------------------------- */

@@ -1,8 +1,8 @@
 ---
 title: "Ultimate Qi2 MagSafe & Thunderbolt 4 Desk Setup Blueprint (2026 Edition)"
-excerpt: "How to eliminate cable clutter using a single 40Gbps Thunderbolt 4 cable, Qi2 15W magnetic stands, and CNC aluminum desktop acoustics."
+excerpt: "How to reduce cable clutter with a Thunderbolt 4 / USB4 dock, Qi2 magnetic charging, and a considered desktop layout."
 publishedAt: "2026-01-22"
-updatedAt: "2026-12-10"
+updatedAt: "2026-12-17"
 author: "Elena Rostova"
 authorRole: "Workspace Architect & Industrial Designer"
 category: "desk-setup"

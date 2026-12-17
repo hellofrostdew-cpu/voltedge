@@ -260,6 +260,12 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               )}
             </div>
 
+            {bestOffer ? (
+              <p className="mt-3 flex items-start gap-2 text-[11px] leading-relaxed text-slate-400">
+                <ShieldCheck className="mt-0.5 h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                {copy.affiliateNote}
+              </p>
+            ) : null}
           </div>
 
           {/* Multi-Store Offer Comparison Table */}
@@ -329,12 +335,6 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               ))}
             </dl>
           </div>
-
-          {/* FTC Micro-Compliance Note */}
-          <p className="flex items-center gap-2 text-[11px] text-slate-400">
-            <ShieldCheck className="h-4 w-4 text-emerald-400 shrink-0" />
-            {copy.affiliateNote}
-          </p>
         </div>
       </div>
 

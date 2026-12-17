@@ -13,7 +13,7 @@ interface CatalogClientProps {
   initialProducts: Product[];
 }
 
-const QUICK_SPEC_TAGS = ['140W', 'Qi2 15W', '40Gbps', 'Ra98', 'LDAC', 'Peltier', 'CNC'];
+const QUICK_SPEC_TAGS = ['140W', 'Qi2 15W'];
 
 export function CatalogClient({ initialProducts }: CatalogClientProps) {
   const categories = useCategories();

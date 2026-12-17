@@ -57,6 +57,8 @@ describe('Footer disclosure and copy', () => {
     expect(html).toContain('Buying Guides');
     expect(html).toContain('© ' + new Date().getFullYear() + ' VoltEdge.');
     expect(html).toContain(DEFAULT_SITE_COPY.footer.priceNote);
+    expect(html).toContain('USB-C hubs and desk accessories');
+    expect(html).not.toContain('Thunderbolt 4 workspace gear');
     expect(html).not.toContain('VoltEdge Hardware Lab');
     expect(html).not.toContain('3117636');
     expect(html).not.toContain('Engineering Guides');

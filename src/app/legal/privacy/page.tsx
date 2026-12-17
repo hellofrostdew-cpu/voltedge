@@ -21,7 +21,7 @@ export default function PrivacyPolicyPage() {
           </p>
           <h2 className="text-lg font-bold text-white pt-2">Affiliate Tracking Cookies (Awin)</h2>
           <p>
-            When you click an outbound deal link on VoltEdge, you are redirected through <code className="text-sky-300">awin1.com</code>. Awin places a standard attribution cookie on your browser solely to credit VoltEdge for referring your visit to the merchant (such as UGREEN, Anker, or AliExpress US).
+            When you click an outbound buy link on VoltEdge, you are redirected through <code className="text-sky-300">awin1.com</code>. Awin places a standard attribution cookie on your browser solely to credit VoltEdge for referring your visit to the AliExpress listing.
           </p>
           <h2 className="text-lg font-bold text-white pt-2">Analytics (Opt-In Only)</h2>
           <p>
