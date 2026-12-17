@@ -203,12 +203,11 @@ describe('versioned event construction + payload validation', () => {
     expect(event.source?.utmSource).toBe('google');
   });
 
-  it('rejects schema v1 unless the ingestion transition option is enabled', () => {
+  it('rejects schema v1', () => {
     const base = createAnalyticsEvent('affiliate_click', affiliatePayload());
     const legacy = { ...base, schemaVersion: 1 } as unknown as AnalyticsEvent;
 
     expect(validateAnalyticsEvent(legacy)).toBe(false);
-    expect(validateAnalyticsEvent(legacy, true, { allowLegacySchema: true })).toBe(true);
   });
 });
 

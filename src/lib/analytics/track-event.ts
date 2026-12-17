@@ -260,25 +260,13 @@ function containsPiiKeys(value: unknown, seen = new WeakSet<object>()): boolean 
   return false;
 }
 
-export interface ValidateAnalyticsEventOptions {
-  /**
-   * Temporary ingestion-transition switch. When true, schema v1 events are
-   * accepted so the Ingest Worker can keep writing them while Pages is still
-   * on v1 or building. Pages `/api/analytics` keeps the default (strict v2).
-   */
-  allowLegacySchema?: boolean;
-}
-
 /** Runtime guard for all rendered + test events. Returns false; never throws. */
 export function validateAnalyticsEvent(
   event: AnalyticsEvent,
-  checkPiiValues = true,
-  options: ValidateAnalyticsEventOptions = {}
+  checkPiiValues = true
 ): boolean {
   try {
-    const legacyAllowed =
-      options.allowLegacySchema === true && (event.schemaVersion as number) === 1;
-    if (event.schemaVersion !== ANALYTICS_SCHEMA_VERSION && !legacyAllowed) return false;
+    if (event.schemaVersion !== ANALYTICS_SCHEMA_VERSION) return false;
     if (!isNonEmptyString(event.eventName)) return false;
     if (typeof event.eventId !== 'string' || !/^[A-Za-z0-9_-]{8,120}$/.test(event.eventId)) return false;
     if (!isNonEmptyString(event.eventTime) || Number.isNaN(Date.parse(event.eventTime))) return false;

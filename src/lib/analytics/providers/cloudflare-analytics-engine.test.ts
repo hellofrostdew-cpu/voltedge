@@ -114,24 +114,7 @@ describe('Cloudflare Analytics Engine event mapping', () => {
     expect(CLOUDFLARE_ANALYTICS_ENGINE_DOUBLES[0]).toBe('schemaVersion');
   });
 
-  it('maps a schema v1 event with its original slots for the transition Worker', () => {
-    const legacy = {
-      ...affiliateEvent(),
-      schemaVersion: 1,
-      eventTime: '2026-12-10T00:00:00.000Z',
-    } as unknown as AnalyticsEvent;
-
-    const point = mapCloudflareAnalyticsEngineEvent(legacy);
-
-    expect(point.blobs).toHaveLength(20);
-    expect(point.blobs[2]).toBe('2026-12-10T00:00:00.000Z'); // original blob3
-    expect(point.blobs[5]).toBe('USD'); // original blob6
-    expect(point.doubles[0]).toBe(1); // schemaVersion stays v1
-    expect(point.blobs[2]).not.toBe('google');
-    expect(point.blobs[5]).not.toBe('US');
-  });
-
-  it('strict send rejects v1 by default, while the Worker compatibility option accepts it', () => {
+  it('rejects schema v1 in send without writing', () => {
     const legacy = {
       ...affiliateEvent(),
       schemaVersion: 1,
@@ -140,9 +123,6 @@ describe('Cloudflare Analytics Engine event mapping', () => {
 
     expect(() => sendCloudflareAnalyticsEngineEvent(legacy, { writeDataPoint })).toThrow('invalid_event');
     expect(writeDataPoint).not.toHaveBeenCalled();
-
-    sendCloudflareAnalyticsEngineEvent(legacy, { writeDataPoint }, { allowLegacySchema: true });
-    expect(writeDataPoint).toHaveBeenCalledTimes(1);
   });
 
   it('absent numeric fields use 0 + separate presence flag; not invented values', () => {

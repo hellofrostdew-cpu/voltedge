@@ -268,22 +268,13 @@ describe('voltedge analytics ingest Worker — schema and sanitization', () => {
     });
   }
 
-  it('accepts a valid v1 event and writes the original v1 mapping with double1=1', async () => {
+  it('rejects a valid schema v1 event without writing', async () => {
     const event = makeLegacyEvent('guide_view', validPayloads.guide_view);
     const response = await worker.fetch(makeRequest(event), envWith(binding));
 
-    expect(response.status).toBe(204);
-    expect(binding.attempts).toBe(1);
-    const point = binding.points[0];
-    expect(point.blobs).toHaveLength(20);
-    expect(point.doubles).toHaveLength(14);
-    expect(point.blobs[0]).toBe('guide_view');
-    expect(point.blobs[1]).toBe(event.eventId);
-    expect(point.blobs[2]).toBe(event.eventTime); // original v1 blob3
-    expect(point.blobs[3]).toBe('/catalog');
-    expect(point.blobs[4]).toBe('en');
-    expect(point.blobs[5]).toBe('USD'); // original v1 blob6
-    expect(point.doubles[0]).toBe(1); // schemaVersion stays v1
+    expect(response.status).toBe(400);
+    expect(binding.attempts).toBe(0);
+    expect(binding.points).toHaveLength(0);
   });
 
   it('accepts a valid v2 event with trafficSource/country and double1=2', async () => {

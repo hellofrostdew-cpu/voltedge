@@ -94,17 +94,11 @@ async function handleIngest(request: Request, env: Env): Promise<Response> {
   }
 
   const candidate = parsed as AnalyticsEvent;
-  // TEMPORARY COMPATIBILITY: during the schema v1 → v2 transition this Worker
-  // accepts both v1 and v2 so old Pages deployments/browser tabs never lose
-  // events. v1 rows keep their original mapping (`double1 = 1`, blob3 eventTime,
-  // blob6 pageCurrency); v2 rows use `double1 = 2`, blob3 trafficSource, blob6
-  // country. Tighten to v2-only after 24–48 hours of clean v2 traffic.
   // Key-level PII + allowlisted shape first; value-level PII is re-checked on the sanitized event.
-  const validationOptions = { allowLegacySchema: true };
-  if (!validateAnalyticsEvent(candidate, false, validationOptions)) return reject(400, 'invalid_event');
+  if (!validateAnalyticsEvent(candidate, false)) return reject(400, 'invalid_event');
 
   const safeEvent = sanitizeAnalyticsEvent(candidate);
-  if (!validateAnalyticsEvent(safeEvent, true, validationOptions)) {
+  if (!validateAnalyticsEvent(safeEvent, true)) {
     return reject(400, 'invalid_sanitized_event');
   }
 
@@ -113,7 +107,7 @@ async function handleIngest(request: Request, env: Env): Promise<Response> {
   try {
     // Re-sanitizes, re-validates, maps the stable 20/14/1 schema, writes once.
     // No retry: a second write could duplicate `eventId`.
-    sendCloudflareAnalyticsEngineEvent(safeEvent, env.ANALYTICS, validationOptions);
+    sendCloudflareAnalyticsEngineEvent(safeEvent, env.ANALYTICS);
     return accepted();
   } catch {
     return reject(503, 'provider_unavailable');
