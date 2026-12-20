@@ -40,6 +40,11 @@ describe('Footer disclosure and copy', () => {
     expect(html).toContain('href="/legal/affiliate-disclosure"');
     expect(html).toContain('href="/legal/privacy"');
     expect(html).toContain('href="/legal/terms"');
+    expect(html).toContain('href="/about"');
+    expect(html).toContain('href="/contact"');
+    expect(DEFAULT_SITE_COPY.footer.aboutLabel).toBe('About');
+    expect(html).toContain('>About</a>');
+    expect(html).toContain(DEFAULT_SITE_COPY.footer.contactLabel);
     expect(html).toContain('Analytics settings');
   });
 

@@ -156,6 +156,8 @@ export interface SiteCopy {
     guidesHeading: string;
     legalHeading: string;
     guidesFallbackLabel: string;
+    aboutLabel: string;
+    contactLabel: string;
     affiliateLabel: string;
     privacyLabel: string;
     termsLabel: string;

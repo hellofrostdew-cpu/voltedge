@@ -155,6 +155,8 @@ export const DEFAULT_SITE_COPY: SiteCopy = {
     guidesHeading: 'Buying Guides',
     legalHeading: 'Legal & Transparency',
     guidesFallbackLabel: 'Browse all guides',
+    aboutLabel: 'About',
+    contactLabel: 'Contact',
     affiliateLabel: 'Affiliate Disclosure (FTC)',
     privacyLabel: 'Privacy & Cookie Policy',
     termsLabel: 'Terms of Service',

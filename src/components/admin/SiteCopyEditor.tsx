@@ -168,6 +168,8 @@ const COPY_GROUPS: CopyGroupDef[] = [
       { path: 'footer.guidesHeading', label: 'Guides heading', hint: 'Footer guide links column.' },
       { path: 'footer.legalHeading', label: 'Legal heading', hint: 'Footer legal column.' },
       { path: 'footer.guidesFallbackLabel', label: 'No-guides fallback', hint: 'Footer when no guide records are available.' },
+      { path: 'footer.aboutLabel', label: 'About link label', hint: 'Footer link to the About page.' },
+      { path: 'footer.contactLabel', label: 'Contact link label', hint: 'Footer link to the Contact page.' },
       { path: 'footer.affiliateLabel', label: 'Affiliate link label', hint: 'Footer link to the affiliate disclosure page.' },
       { path: 'footer.privacyLabel', label: 'Privacy link label', hint: 'Footer link to the privacy page.' },
       { path: 'footer.termsLabel', label: 'Terms link label', hint: 'Footer link to the terms page.' },

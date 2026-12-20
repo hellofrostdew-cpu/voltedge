@@ -100,6 +100,16 @@ export function Footer({ categories, guides = [], siteCopy = DEFAULT_SITE_COPY }
             </h3>
             <ul className="space-y-2 text-xs">
               <li>
+                <Link href="/about" className="hover:text-sky-400 transition">
+                  {copy.aboutLabel}
+                </Link>
+              </li>
+              <li>
+                <Link href="/contact" className="hover:text-sky-400 transition">
+                  {copy.contactLabel}
+                </Link>
+              </li>
+              <li>
                 <Link href="/legal/affiliate-disclosure" className="hover:text-sky-400 transition">
                   {copy.affiliateLabel}
                 </Link>

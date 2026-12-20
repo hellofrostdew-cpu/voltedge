@@ -313,6 +313,8 @@ export const siteCopySchema = z.object({
     guidesHeading: copyString(100),
     legalHeading: copyString(100),
     guidesFallbackLabel: copyString(80),
+    aboutLabel: copyString(80),
+    contactLabel: copyString(80),
     affiliateLabel: copyString(100),
     privacyLabel: copyString(100),
     termsLabel: copyString(100),
