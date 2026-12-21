@@ -2,6 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { languageAlternates } from '@/lib/i18n/config';
+import { buildPageOpenGraph } from '@/lib/seo';
 
 export const runtime = 'edge';
 
@@ -11,6 +12,12 @@ export const metadata: Metadata = {
     'Learn how VoltEdge selects tech products, checks listing details and prices, and explains its affiliate links.',
   alternates: { canonical: '/about', languages: languageAlternates('/about') },
   robots: { index: true, follow: true },
+  openGraph: buildPageOpenGraph({
+    title: 'About VoltEdge | Curated Tech Deals and Buying Guides',
+    description:
+      'Learn how VoltEdge selects tech products, checks listing details and prices, and explains its affiliate links.',
+    url: '/about',
+  }),
 };
 
 export default function AboutPage() {

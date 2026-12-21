@@ -1,4 +1,5 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
   Zap,
@@ -22,6 +23,12 @@ import { Badge } from '@/components/ui/Badge';
 import { HeroMedia } from '@/components/ui/HeroMedia';
 import { HeroTiltGlass } from '@/components/home/HeroTiltGlass';
 import type { HeroStatTone } from '@/types/site-config';
+import {
+  buildPageOpenGraph,
+  DEFAULT_OG_DESCRIPTION,
+  DEFAULT_OG_TITLE,
+} from '@/lib/seo';
+import { HomeRootUrlTags } from '@/components/seo/HomeRootUrlTags';
 
 const STAT_TONE: Record<HeroStatTone, string> = {
   sky: 'text-sky-400',
@@ -37,6 +44,13 @@ const CATEGORY_ICONS: Record<string, typeof Zap> = {
 };
 
 export const runtime = 'edge';
+
+export const metadata: Metadata = {
+  openGraph: buildPageOpenGraph({
+    title: DEFAULT_OG_TITLE,
+    description: DEFAULT_OG_DESCRIPTION,
+  }),
+};
 
 export default async function HomePage() {
   const { hero, categories, siteCopy } = await getSiteConfigSafe();
@@ -54,8 +68,10 @@ export default async function HomePage() {
   }, {});
 
   return (
-    <div className="space-y-20 pb-12">
-      {/* Hero Section */}
+    <>
+      <HomeRootUrlTags />
+      <div className="space-y-20 pb-12">
+        {/* Hero Section */}
       <section className="relative isolate overflow-hidden border-b border-slate-800/80 bg-glow-radial pt-12 pb-20 lg:py-24">
         {hasHeroMedia && (
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
@@ -267,6 +283,7 @@ export default async function HomePage() {
           ))}
         </div>
       </section>
-    </div>
+      </div>
+    </>
   );
 }

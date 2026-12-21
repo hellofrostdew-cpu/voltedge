@@ -22,6 +22,7 @@ import { ProductDisclaimer } from '@/components/catalog/ProductDisclaimer';
 import { Badge } from '@/components/ui/Badge';
 import { SafeImage } from '@/components/ui/SafeImage';
 import { getSiteConfigSafe } from '@/lib/data/site-config';
+import { SHARE_IMAGE } from '@/lib/seo';
 
 interface GuidePageProps {
   params: Promise<{ slug: string }>;
@@ -50,6 +51,7 @@ export async function generateMetadata({ params }: GuidePageProps): Promise<Meta
         url: `/guides/${guide.slug}`,
         title: guide.frontmatter.title,
         description: guide.frontmatter.excerpt,
+        images: [SHARE_IMAGE],
       },
     };
   } catch (error) {

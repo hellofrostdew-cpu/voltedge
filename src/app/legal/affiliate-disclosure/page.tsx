@@ -1,11 +1,22 @@
 import React from 'react';
 import type { Metadata } from 'next';
+import { languageAlternates } from '@/lib/i18n/config';
+import { buildPageOpenGraph } from '@/lib/seo';
 
 export const runtime = 'edge';
 
 export const metadata: Metadata = {
   title: 'FTC Affiliate Disclosure',
   description: 'Full FTC affiliate compliance and monetization disclosure for VoltEdge.',
+  alternates: {
+    canonical: '/legal/affiliate-disclosure',
+    languages: languageAlternates('/legal/affiliate-disclosure'),
+  },
+  openGraph: buildPageOpenGraph({
+    title: 'FTC Affiliate Disclosure',
+    description: 'Full FTC affiliate compliance and monetization disclosure for VoltEdge.',
+    url: '/legal/affiliate-disclosure',
+  }),
 };
 
 export default function AffiliateDisclosurePage() {

@@ -15,6 +15,14 @@ import { CloudflareAnalytics } from '@/components/analytics/CloudflareAnalytics'
 import { ConsentBanner } from '@/components/analytics/ConsentBanner';
 import { AnalyticsProviderBootstrap } from '@/components/analytics/AnalyticsProviderBootstrap';
 import { buildOrganizationSchema, buildWebsiteSchema } from '@/lib/structured-data';
+import {
+  DEFAULT_OG_DESCRIPTION,
+  DEFAULT_OG_TITLE,
+  SHARE_IMAGE,
+  SHARE_IMAGE_ALT,
+  SHARE_IMAGE_PATH,
+  SITE_NAME,
+} from '@/lib/seo';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -49,10 +57,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    siteName: 'VoltEdge',
-    title: 'VoltEdge — Curated Tech Deals',
-    description:
-      'Compare curated GaN chargers, Qi2 MagSafe docks, and workspace gear with checked prices and check dates.',
+    siteName: SITE_NAME,
+    title: DEFAULT_OG_TITLE,
+    description: DEFAULT_OG_DESCRIPTION,
+    images: [SHARE_IMAGE],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    images: [{ url: SHARE_IMAGE_PATH, alt: SHARE_IMAGE_ALT }],
   },
 };
 

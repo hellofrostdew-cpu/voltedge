@@ -39,6 +39,7 @@ import { CtaLink } from '@/components/analytics/CtaLink';
 import { ProductViewTracker } from '@/components/analytics/ProductViewTracker';
 import { getGuidesForProduct } from '@/lib/guides';
 import { getSiteConfigSafe } from '@/lib/data/site-config';
+import { SHARE_IMAGE } from '@/lib/seo';
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
@@ -71,6 +72,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
         url: path,
         title,
         description: product.shortDescription,
+        images: [SHARE_IMAGE],
       },
     };
   } catch (error) {

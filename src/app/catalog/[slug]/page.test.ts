@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Product, StoreOffer } from '@/types/product';
+import { SHARE_IMAGE } from '@/lib/seo';
 
 const mocks = vi.hoisted(() => ({
   getProductBySlug: vi.fn(),
@@ -182,5 +183,20 @@ describe('ProductDetail accurate in-stock rendering + metadata', () => {
   it('renders no checked label for legacy products without a date', async () => {
     mocks.getProductBySlug.mockResolvedValue(makeProduct([offer({ price: 20 })]));
     expect(await renderPage()).not.toContain('checked 15 Dec 2026');
+  });
+
+  it('keeps product Open Graph text and adds the shared image', async () => {
+    mocks.getProductBySlug.mockResolvedValue(makeProduct([offer({ price: 20 })]));
+    const { generateMetadata } = await import('./page');
+    const metadata = await generateMetadata({ params: Promise.resolve({ slug: 'test-product' }) });
+    expect(metadata.openGraph).toEqual({
+      type: 'website',
+      locale: 'en_US',
+      siteName: 'VoltEdge',
+      url: '/catalog/test-product',
+      title: 'Test Product — Specs & Listed Price ($20.00)',
+      description: 'A test product.',
+      images: [SHARE_IMAGE],
+    });
   });
 });

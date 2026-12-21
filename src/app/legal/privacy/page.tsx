@@ -1,11 +1,22 @@
 import React from 'react';
 import type { Metadata } from 'next';
+import { languageAlternates } from '@/lib/i18n/config';
+import { buildPageOpenGraph } from '@/lib/seo';
 
 export const runtime = 'edge';
 
 export const metadata: Metadata = {
   title: 'Privacy & Cookie Policy',
   description: 'Privacy and third-party affiliate tracking cookie policy for VoltEdge.',
+  alternates: {
+    canonical: '/legal/privacy',
+    languages: languageAlternates('/legal/privacy'),
+  },
+  openGraph: buildPageOpenGraph({
+    title: 'Privacy & Cookie Policy',
+    description: 'Privacy and third-party affiliate tracking cookie policy for VoltEdge.',
+    url: '/legal/privacy',
+  }),
 };
 
 export default function PrivacyPolicyPage() {

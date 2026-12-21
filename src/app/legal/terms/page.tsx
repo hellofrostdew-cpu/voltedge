@@ -1,11 +1,22 @@
 import React from 'react';
 import type { Metadata } from 'next';
+import { languageAlternates } from '@/lib/i18n/config';
+import { buildPageOpenGraph } from '@/lib/seo';
 
 export const runtime = 'edge';
 
 export const metadata: Metadata = {
   title: 'Terms of Service',
   description: 'Terms of service and pricing disclaimer for VoltEdge.',
+  alternates: {
+    canonical: '/legal/terms',
+    languages: languageAlternates('/legal/terms'),
+  },
+  openGraph: buildPageOpenGraph({
+    title: 'Terms of Service',
+    description: 'Terms of service and pricing disclaimer for VoltEdge.',
+    url: '/legal/terms',
+  }),
 };
 
 export default function TermsOfServicePage() {

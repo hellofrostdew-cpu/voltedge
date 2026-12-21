@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/Badge';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { buildBreadcrumbSchema } from '@/lib/structured-data';
 import { getSiteConfigSafe } from '@/lib/data/site-config';
+import { buildPageOpenGraph } from '@/lib/seo';
 
 export const runtime = 'edge';
 
@@ -15,6 +16,12 @@ export const metadata: Metadata = {
   description:
     'Filter curated GaN chargers, Qi2 MagSafe stations, monitor light bars, and Thunderbolt 4 docks by listed specifications, with checked prices and check dates.',
   alternates: { canonical: '/catalog', languages: languageAlternates('/catalog') },
+  openGraph: buildPageOpenGraph({
+    title: 'Curated Tech Deals Catalog — GaN Chargers, Qi2 & Desk Gear',
+    description:
+      'Filter curated GaN chargers, Qi2 MagSafe stations, monitor light bars, and Thunderbolt 4 docks by listed specifications, with checked prices and check dates.',
+    url: '/catalog',
+  }),
 };
 
 export default async function CatalogPage() {

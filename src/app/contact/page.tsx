@@ -2,6 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { languageAlternates } from '@/lib/i18n/config';
+import { buildPageOpenGraph } from '@/lib/seo';
 
 export const runtime = 'edge';
 
@@ -11,6 +12,12 @@ export const metadata: Metadata = {
     'Contact VoltEdge about product corrections, broken links, privacy questions, feedback, or relevant business inquiries.',
   alternates: { canonical: '/contact', languages: languageAlternates('/contact') },
   robots: { index: true, follow: true },
+  openGraph: buildPageOpenGraph({
+    title: 'Contact VoltEdge | Corrections, Feedback and Business Inquiries',
+    description:
+      'Contact VoltEdge about product corrections, broken links, privacy questions, feedback, or relevant business inquiries.',
+    url: '/contact',
+  }),
 };
 
 export default function ContactPage() {

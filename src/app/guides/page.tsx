@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/Badge';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { buildBreadcrumbSchema } from '@/lib/structured-data';
 import { getSiteConfigSafe } from '@/lib/data/site-config';
+import { buildPageOpenGraph } from '@/lib/seo';
 
 export const runtime = 'edge';
 
@@ -16,6 +17,12 @@ export const metadata: Metadata = {
   description:
     'Compare specifications, compatibility requirements, and buying criteria for GaN chargers, Qi2 MagSafe docks, cables, monitors, and desk gear.',
   alternates: { canonical: '/guides', languages: languageAlternates('/guides') },
+  openGraph: buildPageOpenGraph({
+    title: 'Buying Guides — Chargers, MagSafe, Docks & Desk Gear',
+    description:
+      'Compare specifications, compatibility requirements, and buying criteria for GaN chargers, Qi2 MagSafe docks, cables, monitors, and desk gear.',
+    url: '/guides',
+  }),
 };
 
 export default async function GuidesHubPage() {
