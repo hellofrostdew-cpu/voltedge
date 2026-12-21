@@ -57,6 +57,13 @@ export const metadata: Metadata = {
   verification: {
     google: 'BTavdqRKFS1-IkQ-9C2Wild7UFWpbI1DPRY1ahDaKJ8',
   },
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/icon-32x32.png', type: 'image/png', sizes: '32x32' },
+    ],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
   openGraph: {
     type: 'website',
     locale: 'en_US',
