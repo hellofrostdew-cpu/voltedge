@@ -54,6 +54,9 @@ export const metadata: Metadata = {
     'Thunderbolt 4 Dock',
     'Desk Setup Accessories',
   ],
+  verification: {
+    google: 'BTavdqRKFS1-IkQ-9C2Wild7UFWpbI1DPRY1ahDaKJ8',
+  },
   openGraph: {
     type: 'website',
     locale: 'en_US',
