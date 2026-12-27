@@ -78,21 +78,60 @@ describe('ProductCard accurate offer rendering', () => {
     expect(html).not.toContain('Save 50%');
   });
 
-  it('renders safe no-offer + all-out-of-stock + malformed states without fallback', () => {
+  it('renders safe no-offer + all-out-of-stock states without fallback', () => {
     for (const offers of [
       [],
       [offer({ price: 1, inStock: false })],
-      [offer({ price: Number.NaN, inStock: true })],
-      [offer({ price: 0, inStock: true })],
     ]) {
       const html = renderCard(product(offers));
       expect(html).toContain('No current offer listed');
       expect(html).toContain('Check availability');
+      expect(html).not.toContain('Check price at the store');
       expect(html).not.toContain('$0.00');
       expect(html).not.toContain('Save ');
       expect(html).not.toContain('https://www.awin1.com/');
       expect(html).not.toContain('Check Price');
     }
+  });
+
+  it('renders check-price wording and a tracked CTA for unpriced offers', () => {
+    for (const price of [0, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const html = renderCard(
+        product([
+          offer({
+            storeName: 'Simbye (Awin)',
+            network: 'awin',
+            advertiserId: '12345',
+            price,
+            url: 'https://www.simbye.example/europe-esim',
+            inStock: true,
+          }),
+        ])
+      );
+      expect(html).toContain('Check price at the store');
+      expect(html).toContain('Check Price');
+      expect(html).toContain('Simbye');
+      expect(html).toContain('https://www.awin1.com/cread.php?');
+      expect(html).toContain('clickref=ve_test-product_simbyeawin_card');
+      expect(html).not.toContain('No current offer listed');
+      expect(html).not.toContain('—');
+      expect(html).not.toContain('$0.00');
+      expect(html).not.toContain('Check availability');
+    }
+  });
+
+  it('keeps a priced offer unchanged when another offer is unpriced', () => {
+    const html = renderCard(
+      product([
+        offer({ storeName: 'Simbye (Awin)', network: 'awin', price: 0, url: 'https://www.simbye.example/europe-esim' }),
+        offer({ storeName: 'AliExpress', network: 'aliexpress', price: 20, inStock: true }),
+      ])
+    );
+    expect(html).toContain('$20.00');
+    expect(html).toContain('Check Price');
+    expect(html).toContain('AliExpress');
+    expect(html).not.toContain('Check price at the store');
+    expect(html).not.toContain('$0.00');
   });
 
   it('never renders a discount for any originalPrice shape', () => {

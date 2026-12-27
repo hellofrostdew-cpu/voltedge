@@ -70,13 +70,15 @@ beforeEach(() => {
 
 describe('ProductDetail accurate in-stock rendering + metadata', () => {
   it('renders only the checked price and never stored originalPrice or savings', async () => {
-    mocks.getProductBySlug.mockResolvedValue(makeProduct([offer({ price: 20, originalPrice: 25 })]));
+    mocks.getProductBySlug.mockResolvedValue(
+      makeProduct([offer({ storeName: 'AliExpress US Direct', network: 'aliexpress', price: 20, originalPrice: 25 })])
+    );
     const html = await renderPage();
     expect(html).toContain('$20.00');
     expect(html).toContain('Checked AliExpress price');
-    expect(html).toContain('AliExpress offer');
+    expect(html).toContain('ALIEXPRESS OFFER');
     expect(html).toContain('Affiliate link: VoltEdge may earn a commission from Awin/AliExpress at no extra cost to you.');
-    expect(html).toContain('Buy at Merchant');
+    expect(html).toContain('Buy at AliExpress');
     expect(html).not.toContain('$25.00');
     expect(html).not.toContain('Save 20%');
     expect(html).not.toContain('No current offer listed');
@@ -93,17 +95,16 @@ describe('ProductDetail accurate in-stock rendering + metadata', () => {
     expect(html).not.toContain('No current offer listed');
   });
 
-  it('renders safe no-in-stock + all-out-of-stock + no-offer states', async () => {
+  it('renders safe no-offer and all-out-of-stock states', async () => {
     for (const offers of [
       [],
       [offer({ price: 10, originalPrice: 20, inStock: false })],
-      [offer({ price: Number.NaN, inStock: true })],
-      [offer({ price: 0, inStock: true })],
     ]) {
       mocks.getProductBySlug.mockResolvedValue(makeProduct(offers));
       const html = await renderPage();
       expect(html).toContain('No current offer listed');
       expect(html).toContain('Check availability');
+      expect(html).not.toContain('Check price at the store');
       expect(html).not.toContain('Save ');
       expect(html).not.toContain('$0.00');
       expect(html).not.toContain('Buy at ');
@@ -112,6 +113,67 @@ describe('ProductDetail accurate in-stock rendering + metadata', () => {
       expect(html).not.toContain('In Stock');
       expect(html).not.toContain('Out of Stock');
     }
+  });
+
+  it('renders the Simbye unknown-price offer with a tracked buy link and dynamic heading', async () => {
+    mocks.getProductBySlug.mockResolvedValue(
+      makeProduct(
+        [
+          offer({
+            storeName: 'Simbye (Awin)',
+            network: 'awin',
+            advertiserId: '12345',
+            price: 0,
+            url: 'https://www.simbye.example/europe-esim',
+            inStock: true,
+          }),
+        ],
+        { name: 'Simbye Europe Data eSIM', slug: 'simbye-europe-data-esim' }
+      )
+    );
+    const html = await renderPage();
+    expect(html).toContain('SIMBYE (AWIN) OFFER');
+    expect(html).toContain('Check price at the store');
+    expect(html).toContain('Buy at Simbye');
+    expect(html).toContain('https://www.awin1.com/cread.php?');
+    expect(html).toContain('awinmid=12345');
+    expect(html).toContain('clickref=ve_simbye-europe-data-esim_simbyeawin_productmain');
+    expect(html).toContain('clickref=ve_simbye-europe-data-esim_simbyeawin_productoffer');
+    expect(html).not.toContain('No current offer listed');
+    expect(html).not.toContain('—');
+    expect(html).not.toContain('$0.00');
+  });
+
+  it('treats blank or non-finite prices as price-at-store without showing $0.00', async () => {
+    for (const price of [0, Number.NaN, Number.POSITIVE_INFINITY]) {
+      mocks.getProductBySlug.mockResolvedValue(
+        makeProduct([
+          offer({ storeName: 'Simbye (Awin)', network: 'direct', price, url: 'https://www.simbye.example/esim' }),
+        ])
+      );
+      const html = await renderPage();
+      expect(html).toContain('SIMBYE (AWIN) OFFER');
+      expect(html).toContain('Check price at the store');
+      expect(html).not.toContain('No current offer listed');
+      expect(html).not.toContain('—');
+      expect(html).not.toContain('$0.00');
+    }
+  });
+
+  it('keeps the priced AliExpress offer in the main box while an unpriced row shows check-at-store', async () => {
+    mocks.getProductBySlug.mockResolvedValue(
+      makeProduct([
+        offer({ storeName: 'AliExpress US Direct', network: 'aliexpress', price: 20, inStock: true }),
+        offer({ storeName: 'Simbye (Awin)', network: 'awin', price: 0, url: 'https://www.simbye.example/esim', inStock: true }),
+      ])
+    );
+    const html = await renderPage();
+    expect(html).toContain('ALIEXPRESS OFFER');
+    expect(html).toContain('$20.00');
+    expect(html).toContain('Buy at AliExpress');
+    expect(html).toContain('Check price at the store');
+    expect(html).not.toContain('No current offer listed');
+    expect(html).not.toContain('$0.00');
   });
 
   it('never renders discounts for any originalPrice shape', async () => {
@@ -168,6 +230,16 @@ describe('ProductDetail accurate in-stock rendering + metadata', () => {
   it('generates availability SEO title without price when no in-stock offer exists', async () => {
     mocks.getProductBySlug.mockResolvedValue(makeProduct([offer({ price: 10, inStock: false })]));
     expect(await metadataTitle()).toBe('Test Product — Specs & Availability');
+  });
+
+  it('keeps the availability SEO title and canonical unchanged for a zero-price offer', async () => {
+    mocks.getProductBySlug.mockResolvedValue(
+      makeProduct([offer({ storeName: 'Simbye (Awin)', price: 0, inStock: true })])
+    );
+    const { generateMetadata } = await import('./page');
+    const metadata = await generateMetadata({ params: Promise.resolve({ slug: 'test-product' }) });
+    expect(metadata.title).toBe('Test Product — Specs & Availability');
+    expect(metadata.alternates?.canonical).toBe('/catalog/test-product');
   });
 
   it('renders the checked date below the price when present', async () => {

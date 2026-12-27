@@ -36,11 +36,23 @@ export function ProductCard({
 }: ProductCardProps) {
   const copy = useSiteCopy().productCard;
   const bestOffer = getLowestInStockOffer(product);
-  const trackingUrl = bestOffer ? resolveOfferTrackingUrl(bestOffer, product.slug, placement) : null;
+  const unpricedOffer =
+    product.offers.find(
+      (offer) => offer && offer.inStock && !(Number.isFinite(offer.price) && offer.price > 0)
+    ) ??
+    product.offers.find(
+      (offer) => offer && !(Number.isFinite(offer.price) && offer.price > 0)
+    ) ??
+    null;
+  const displayOffer = bestOffer ?? unpricedOffer;
+  const displayOfferHasPrice = Boolean(
+    displayOffer && Number.isFinite(displayOffer.price) && displayOffer.price > 0
+  );
+  const trackingUrl = displayOffer ? resolveOfferTrackingUrl(displayOffer, product.slug, placement) : null;
   const highlightedSpecs = product.specs.filter((s) => s.highlight).slice(0, 3);
   const sourcePageType: AnalyticsSourcePageType = placement === 'guide' ? 'guide' : placement === 'card' ? 'catalog' : 'other';
-  const affiliateClick = bestOffer
-    ? buildAffiliateClickPayload(product, bestOffer, placement, {
+  const affiliateClick = displayOffer
+    ? buildAffiliateClickPayload(product, displayOffer, placement, {
         sourceGuideSlug,
         sourceProductSlug,
         sourcePageType,
@@ -111,23 +123,29 @@ export function ProductCard({
       <div className="border-t border-slate-800/80 bg-slate-950/50 p-4 pt-3">
         <div className="flex items-baseline justify-between mb-3">
           <div>
-            <span className="text-xs text-slate-400 block">{bestOffer ? copy.priceCheckedLabel : copy.noOfferLabel}</span>
-            <div className="flex items-baseline gap-2">
-              <span className="text-xl font-extrabold text-white">
-                {bestOffer ? formatPrice(bestOffer.price) : '—'}
-              </span>
-            </div>
-            {bestOffer ? (
-              <ProductPrice
-                storeName={bestOffer.storeName}
-                priceCheckedAt={product.priceCheckedAt}
-                className="mt-1"
-              />
-            ) : null}
+            {displayOffer && !displayOfferHasPrice ? (
+              <span className="text-sm font-bold text-sky-300">Check price at the store</span>
+            ) : (
+              <>
+                <span className="text-xs text-slate-400 block">{displayOffer ? copy.priceCheckedLabel : copy.noOfferLabel}</span>
+                <div className="flex items-baseline gap-2">
+                  <span className="text-xl font-extrabold text-white">
+                    {displayOffer ? formatPrice(displayOffer.price) : '—'}
+                  </span>
+                </div>
+                {displayOffer ? (
+                  <ProductPrice
+                    storeName={displayOffer.storeName}
+                    priceCheckedAt={product.priceCheckedAt}
+                    className="mt-1"
+                  />
+                ) : null}
+              </>
+            )}
           </div>
-          {bestOffer ? (
+          {displayOffer ? (
             <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400">
-              <CheckCircle2 className="h-3 w-3" /> {bestOffer.storeName.split(' ')[0]}
+              <CheckCircle2 className="h-3 w-3" /> {displayOffer.storeName.split(' ')[0]}
             </span>
           ) : (
             <span className="text-[11px] font-medium text-slate-400">{copy.checkMerchantLabel}</span>
@@ -135,7 +153,7 @@ export function ProductCard({
         </div>
 
         <div className="grid grid-cols-5 gap-2">
-          {bestOffer && trackingUrl ? (
+          {displayOffer && trackingUrl ? (
             <AffiliateLink
               href={trackingUrl}
               analytics={affiliateClick ?? undefined}

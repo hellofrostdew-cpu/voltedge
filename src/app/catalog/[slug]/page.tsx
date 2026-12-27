@@ -97,8 +97,29 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   ]);
   const copy = config.siteCopy.productPage;
   const bestOffer = getLowestInStockOffer(product);
-  const primaryTrackingUrl = bestOffer
-    ? resolveOfferTrackingUrl(bestOffer, product.slug, 'product-main')
+  const unpricedOffer =
+    product.offers.find(
+      (offer) => offer && offer.inStock && !(Number.isFinite(offer.price) && offer.price > 0)
+    ) ??
+    product.offers.find(
+      (offer) => offer && !(Number.isFinite(offer.price) && offer.price > 0)
+    ) ??
+    null;
+  const displayOffer = bestOffer ?? unpricedOffer;
+  const displayOfferHasPrice = Boolean(
+    displayOffer && Number.isFinite(displayOffer.price) && displayOffer.price > 0
+  );
+  const offerHeadingStore =
+    displayOffer ?? product.offers.find((offer) => offer?.storeName?.trim());
+  const offerHeadingStoreName = offerHeadingStore?.storeName?.trim();
+  const offerHeading = offerHeadingStoreName
+    ? offerHeadingStore?.network === 'aliexpress' ||
+      offerHeadingStoreName.toLowerCase().includes('aliexpress')
+      ? 'ALIEXPRESS OFFER'
+      : `${offerHeadingStoreName.toUpperCase()} OFFER`
+    : copy.compareOffersHeading;
+  const primaryTrackingUrl = displayOffer
+    ? resolveOfferTrackingUrl(displayOffer, product.slug, 'product-main')
     : null;
   const video = parseVideoUrl(product.videoUrl);
   const relatedProducts = (await getProductsByCategory(product.category))
@@ -212,41 +233,58 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
           <div className="rounded-2xl border border-sky-500/30 bg-slate-900/80 p-5 shadow-electric-glow">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <span className="text-xs font-semibold text-sky-300 uppercase tracking-wide">
-                  {bestOffer ? copy.priceLabel : copy.noOfferLabel}
-                </span>
+                {(!displayOffer || displayOfferHasPrice) && (
+                  <span className="text-xs font-semibold text-sky-300 uppercase tracking-wide">
+                    {displayOffer ? copy.priceLabel : copy.noOfferLabel}
+                  </span>
+                )}
                 <div className="flex items-baseline gap-3 mt-1">
-                  <span className="text-3xl font-extrabold text-white">
-                    {bestOffer ? formatPrice(bestOffer.price) : '—'}
+                  <span
+                    className={
+                      displayOffer && !displayOfferHasPrice
+                        ? 'text-xl sm:text-2xl font-extrabold text-white leading-tight'
+                        : 'text-3xl font-extrabold text-white'
+                    }
+                  >
+                    {displayOffer
+                      ? displayOfferHasPrice
+                        ? formatPrice(displayOffer.price)
+                        : 'Check price at the store'
+                      : '—'}
                   </span>
                 </div>
                 <p className="text-xs text-slate-400 mt-1">
-                  {bestOffer ? (
-                    <>{copy.soldViaPrefix} <strong className="text-slate-200">{bestOffer.storeName}</strong></>
+                  {displayOffer ? (
+                    <>{copy.soldViaPrefix} <strong className="text-slate-200">{displayOffer.storeName}</strong></>
                   ) : (
                     copy.noOfferHelp
                   )}
                 </p>
-                {bestOffer ? (
+                {displayOffer ? (
                   <ProductPrice
-                    storeName={bestOffer.storeName}
+                    storeName={displayOffer.storeName}
                     priceCheckedAt={product.priceCheckedAt}
                     className="mt-1"
                   />
                 ) : null}
               </div>
 
-              {bestOffer && primaryTrackingUrl ? (
+              {displayOffer && primaryTrackingUrl ? (
                 <AffiliateLink
                   href={primaryTrackingUrl}
-                  analytics={buildAffiliateClickPayload(product, bestOffer, 'product-main', {
+                  analytics={buildAffiliateClickPayload(product, displayOffer, 'product-main', {
                     sourceProductSlug: product.slug,
                     sourcePageType: 'product',
-                    intent: 'view_deal',
+                    intent: displayOffer.inStock ? 'view_deal' : 'check_availability',
                   })}
                   className="w-full sm:w-auto rounded-xl bg-gradient-to-r from-sky-400 to-blue-600 px-6 py-3.5 text-sm font-extrabold text-slate-950 hover:brightness-110 shadow-lg"
                 >
-                  {copy.buyAtPrefix} {bestOffer.storeName.split(' ')[0]} <ExternalLink className="ml-2 h-4 w-4" />
+                  {displayOfferHasPrice || displayOffer.inStock ? (
+                    <>{copy.buyAtPrefix} {displayOffer.storeName.split(' ')[0]}</>
+                  ) : (
+                    <>{copy.offerUnavailableCta}</>
+                  )}{' '}
+                  <ExternalLink className="ml-2 h-4 w-4" />
                 </AffiliateLink>
               ) : (
                 <CtaLink
@@ -262,7 +300,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               )}
             </div>
 
-            {bestOffer ? (
+            {displayOffer ? (
               <p className="mt-3 flex items-start gap-2 text-[11px] leading-relaxed text-slate-400">
                 <ShieldCheck className="mt-0.5 h-3.5 w-3.5 text-emerald-400 shrink-0" />
                 {copy.affiliateNote}
@@ -273,7 +311,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
           {/* Multi-Store Offer Comparison Table */}
           <div className="space-y-3">
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-              <Zap className="h-4 w-4 text-sky-400" /> {copy.compareOffersHeading}
+              <Zap className="h-4 w-4 text-sky-400" /> {offerHeading}
             </h2>
             <div className="space-y-2.5">
               {product.offers.map((offer) => {
@@ -300,9 +338,15 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
                     <div className="flex items-center gap-4">
                       <div className="text-right">
-                        <span className="text-base font-extrabold text-white">
-                          {offerHasValidPrice ? formatPrice(offer.price) : '—'}
-                        </span>
+                        {offerHasValidPrice ? (
+                          <span className="text-base font-extrabold text-white">
+                            {formatPrice(offer.price)}
+                          </span>
+                        ) : (
+                          <span className="text-xs font-semibold text-sky-300">
+                            Check price at the store
+                          </span>
+                        )}
                       </div>
                       <AffiliateLink
                         href={offerUrl}
