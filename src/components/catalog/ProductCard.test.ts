@@ -46,6 +46,38 @@ describe('ProductCard accurate offer rendering', () => {
     expect(html).not.toContain('$0.00');
   });
 
+  it('renders a struck-through compare-at price and calculated saving', () => {
+    const html = renderCard(
+      product([offer({ price: 119.99, compareAtPrice: 149.99, inStock: true })])
+    );
+    expect(html).toContain('<del');
+    expect(html).toContain('line-through');
+    expect(html).toContain('$149.99');
+    expect(html).toContain('$119.99');
+    expect(html).toContain('Save 20%');
+    expect(html.indexOf('$149.99')).toBeLessThan(html.indexOf('$119.99'));
+    expect(html.indexOf('$119.99')).toBeLessThan(html.indexOf('Save 20%'));
+  });
+
+  it('renders nothing extra when compare-at is blank or not above the listed price', () => {
+    for (const compareAtPrice of [undefined, 119.99, 99.99, Number.NaN]) {
+      const html = renderCard(product([offer({ price: 119.99, compareAtPrice })]));
+      expect(html).toContain('$119.99');
+      expect(html).not.toContain('Save ');
+      expect(html).not.toContain('<del');
+      expect(html).not.toContain('line-through');
+    }
+  });
+
+  it('keeps unpriced offers at check-price wording without a discount', () => {
+    const html = renderCard(product([offer({ price: 0, compareAtPrice: 149.99 })]));
+    expect(html).toContain('Check price at the store');
+    expect(html).not.toContain('$149.99');
+    expect(html).not.toContain('$0.00');
+    expect(html).not.toContain('Save ');
+    expect(html).not.toContain('<del');
+  });
+
   it('never renders saved originalPrice or Save% even when stored', () => {
     const html = renderCard(product([offer({ price: 20, originalPrice: 25, inStock: true })]));
     expect(html).toContain('$20.00');

@@ -34,6 +34,50 @@ export function getLowestInStockOffer(product: Product): StoreOffer | null {
   return best;
 }
 
+/**
+ * The explicit admin compare-at discount. Unlike `originalPrice`, this field is
+ * entered deliberately for public display and never affects offer selection.
+ */
+export function getCompareAtDiscount(
+  offer: Pick<StoreOffer, 'price' | 'compareAtPrice'> | null | undefined
+): { compareAtPrice: number; percent: number } | null {
+  if (!offer) return null;
+  if (!Number.isFinite(offer.price) || offer.price <= 0) return null;
+  if (
+    typeof offer.compareAtPrice !== 'number' ||
+    !Number.isFinite(offer.compareAtPrice) ||
+    offer.compareAtPrice <= offer.price
+  ) {
+    return null;
+  }
+
+  return {
+    compareAtPrice: offer.compareAtPrice,
+    percent: Math.round(((offer.compareAtPrice - offer.price) / offer.compareAtPrice) * 100),
+  };
+}
+
+/** Client-side compare-at check; returns null when the pair is valid. */
+export function validateCompareAtPrice(price: string, compareAtPrice: string): string | null {
+  if (!compareAtPrice.trim()) return null;
+
+  const listed = parseDecimal(price);
+  if (listed === null || !Number.isFinite(listed) || listed <= 0) {
+    return 'Add a listed price before adding a compare-at price.';
+  }
+
+  const compareAt = parseDecimal(compareAtPrice);
+  if (compareAt === null || !Number.isFinite(compareAt) || compareAt <= 0) {
+    return 'Enter a valid compare-at price or leave it blank.';
+  }
+
+  if (compareAt <= listed) {
+    return 'Compare-at price must be greater than the listed price.';
+  }
+
+  return null;
+}
+
 /** Whether `originalPrice` can render as an in-stock discount; does not itself verify provenance. */
 export function hasDisplayableDiscount(offer: StoreOffer | null): boolean {
   if (!offer || !offer.inStock) return false;

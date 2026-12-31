@@ -15,9 +15,11 @@ import {
 import { Product, ProductCategory, ReviewStatus, StoreOffer } from '@/types/product';
 import { slugify, formatDecimalForInput, parseDecimal } from '@/lib/utils';
 import {
+  findCompareAtPriceInput,
   resolvePriceCheckedAt,
   toPriceCheckedDateInput,
 } from '@/lib/products/utils';
+import { validateCompareAtPrice } from '@/lib/pricing';
 import { VIDEO_HINT, parseVideoUrl } from '@/lib/video';
 import { SafeImage } from '@/components/ui/SafeImage';
 import { VideoEmbed } from '@/components/ui/VideoEmbed';
@@ -40,6 +42,7 @@ interface OfferDraft {
   network: StoreOffer['network'];
   advertiserId: string;
   price: string;
+  compareAtPrice: string;
   originalPrice: string;
   url: string;
   inStock: boolean;
@@ -85,6 +88,7 @@ const EMPTY_OFFER: OfferDraft = {
   network: 'aliexpress',
   advertiserId: '6378',
   price: '',
+  compareAtPrice: '',
   originalPrice: '',
   url: '',
   inStock: true,
@@ -155,6 +159,8 @@ function toDraft(product?: Product | null): Draft {
       network: offer.network,
       advertiserId: offer.advertiserId ?? '',
       price: formatDecimalForInput(offer.price),
+      compareAtPrice:
+        offer.compareAtPrice != null ? formatDecimalForInput(offer.compareAtPrice) : '',
       originalPrice: offer.originalPrice != null ? formatDecimalForInput(offer.originalPrice) : '',
       url: offer.url,
       inStock: offer.inStock,
@@ -197,6 +203,9 @@ function toPayload(draft: Draft, reviewStatus: ReviewStatus): Record<string, unk
         network: offer.network,
         advertiserId: offer.advertiserId.trim() || undefined,
         price: parseDecimal(offer.price) ?? 0,
+        compareAtPrice: offer.compareAtPrice.trim()
+          ? parseDecimal(offer.compareAtPrice) ?? undefined
+          : undefined,
         originalPrice: offer.originalPrice.trim() ? parseDecimal(offer.originalPrice) ?? undefined : undefined,
         url: offer.url.trim(),
         inStock: offer.inStock,
@@ -322,22 +331,8 @@ export function ProductForm({
         : null
     );
 
-    // Reset every auto-fillable field from this scrape; do not merge with a
-    // previous product. Empty scrape results clear prior values.
-    const offers: OfferDraft[] = [{
-      ...EMPTY_OFFER,
-      storeName: result.offer.storeName,
-      network: result.offer.network,
-      advertiserId: result.offer.advertiserId ?? '',
-      price: result.price !== null ? formatDecimalForInput(result.price) : '',
-      originalPrice: result.originalPrice !== null ? formatDecimalForInput(result.originalPrice) : '',
-      url: result.offer.url,
-      inStock: true,
-      badge: '',
-      dealTag: '',
-      tags: result.offer.tags ?? [offerTagFromOffer(result.offer)].filter(Boolean),
-    }];
-
+    // Reset every auto-fillable field from this scrape, except an existing
+    // compare-at price, which is admin-entered and must never be overwritten.
     const images = result.images.length > 0 ? result.images.slice(0, 8) : [''];
     const specs = result.specs.length > 0
       ? result.specs.slice(0, 16).map((spec, index) => ({
@@ -347,31 +342,57 @@ export function ProductForm({
         }))
       : [];
 
-    setDraft((current) => ({
-      ...current,
-      name: result.title ?? current.name,
-      slug: result.title ? slugify(result.title) : current.slug,
-      brand: result.brand ?? current.brand ?? '',
-      category: result.category ?? current.category ?? 'power-charging',
-      rating: result.rating !== null ? formatDecimalForInput(result.rating) : '',
-      reviewCount: result.reviewCount !== null ? formatDecimalForInput(result.reviewCount) : '',
-      shortDescription: result.shortDescription ?? '',
-      description: result.description ?? '',
-      images,
-      specs,
-      offers,
-      sourceUrl: result.sourceUrl ?? '',
-      lastFetchedAt: result.lastFetchedAt ?? '',
-      fetchWarnings: result.fetchWarnings ?? result.warnings,
-      // Seller video is reference-only. Never auto-fill this field.
-      videoUrl: '',
-      promoCode: '',
-      customDiscountBadge: '',
-    }));
+    setDraft((current) => {
+      const offers: OfferDraft[] = [{
+        ...EMPTY_OFFER,
+        storeName: result.offer.storeName,
+        network: result.offer.network,
+        advertiserId: result.offer.advertiserId ?? '',
+        price: result.price !== null ? formatDecimalForInput(result.price) : '',
+        compareAtPrice: findCompareAtPriceInput(current.offers),
+        originalPrice: result.originalPrice !== null ? formatDecimalForInput(result.originalPrice) : '',
+        url: result.offer.url,
+        inStock: true,
+        badge: '',
+        dealTag: '',
+        tags: result.offer.tags ?? [offerTagFromOffer(result.offer)].filter(Boolean),
+      }];
+
+      return {
+        ...current,
+        name: result.title ?? current.name,
+        slug: result.title ? slugify(result.title) : current.slug,
+        brand: result.brand ?? current.brand ?? '',
+        category: result.category ?? current.category ?? 'power-charging',
+        rating: result.rating !== null ? formatDecimalForInput(result.rating) : '',
+        reviewCount: result.reviewCount !== null ? formatDecimalForInput(result.reviewCount) : '',
+        shortDescription: result.shortDescription ?? '',
+        description: result.description ?? '',
+        images,
+        specs,
+        offers,
+        sourceUrl: result.sourceUrl ?? '',
+        lastFetchedAt: result.lastFetchedAt ?? '',
+        fetchWarnings: result.fetchWarnings ?? result.warnings,
+        // Seller video is reference-only. Never auto-fill this field.
+        videoUrl: '',
+        promoCode: '',
+        customDiscountBadge: '',
+      };
+    });
   };
 
   const save = async (reviewStatus: ReviewStatus) => {
     setError(null);
+
+    for (const [index, offer] of draft.offers.entries()) {
+      if (!offer.storeName.trim() || !offer.url.trim()) continue;
+      const message = validateCompareAtPrice(offer.price, offer.compareAtPrice);
+      if (message) {
+        setError(`Offer ${index + 1}: ${message}`);
+        return;
+      }
+    }
 
     const payload = toPayload(draft, reviewStatus);
     if (!payload.slug) payload.slug = slugify(draft.name);
@@ -470,7 +491,7 @@ export function ProductForm({
         <Field label="Rating" hint="0 – 5">
           <TextInput
             type="number"
-            step="0.1"
+            step="0.01"
             min="0"
             max="5"
             value={draft.rating}
@@ -763,7 +784,8 @@ export function ProductForm({
           </Button>
         </div>
         <p className="mb-3 text-[11px] text-slate-500">
-          The lowest listed offer price is shown as the product’s headline price. Stored reference
+          The lowest listed offer price is shown as the product’s headline price. An optional
+          compare-at price must be higher than the listed price to show a discount. Stored reference
           prices and tags, if any, are preserved but are not shown publicly.
         </p>
 
@@ -824,6 +846,7 @@ export function ProductForm({
                   value={offer.storeName}
                   onChange={(event) => updateOffer(index, { storeName: event.target.value })}
                   placeholder="Store name"
+                  className="lg:col-span-2"
                 />
                 <Select
                   value={offer.network}
@@ -852,6 +875,18 @@ export function ProductForm({
                   }
                   placeholder="Listed price (USD)"
                   aria-label={`Offer ${index + 1} listed price`}
+                />
+                <TextInput
+                  type="text"
+                  inputMode="decimal"
+                  value={offer.compareAtPrice}
+                  onChange={(event) =>
+                    updateOffer(index, {
+                      compareAtPrice: normaliseDecimalInput(event.target.value),
+                    })
+                  }
+                  placeholder="Compare-at price (optional, USD)"
+                  aria-label={`Offer ${index + 1} compare-at price`}
                 />
                 <TextInput
                   value={offer.url}

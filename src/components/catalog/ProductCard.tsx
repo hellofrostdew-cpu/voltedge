@@ -6,9 +6,9 @@ import { ExternalLink, ArrowUpRight, CheckCircle2 } from 'lucide-react';
 import { Product } from '@/types/product';
 import { getLowestInStockOffer } from '@/lib/pricing';
 import { resolveOfferTrackingUrl } from '@/lib/affiliate';
-import { formatPrice } from '@/lib/utils';
 import { AffiliateLink } from '@/components/ui/AffiliateLink';
 import { SafeImage } from '@/components/ui/SafeImage';
+import { OfferPrice } from '@/components/product/OfferPrice';
 import { ProductPrice } from '@/components/product/ProductPrice';
 import { RatingStars } from '@/components/ui/RatingStars';
 import { SpecBadge } from '@/components/ui/SpecBadge';
@@ -129,9 +129,16 @@ export function ProductCard({
               <>
                 <span className="text-xs text-slate-400 block">{displayOffer ? copy.priceCheckedLabel : copy.noOfferLabel}</span>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-xl font-extrabold text-white">
-                    {displayOffer ? formatPrice(displayOffer.price) : '—'}
-                  </span>
+                  {displayOffer ? (
+                    <OfferPrice
+                      offer={displayOffer}
+                      priceClassName="text-xl font-extrabold text-white"
+                      compareAtClassName="text-xs font-medium text-slate-500"
+                      saveClassName="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300"
+                    />
+                  ) : (
+                    <span className="text-xl font-extrabold text-white">—</span>
+                  )}
                 </div>
                 {displayOffer ? (
                   <ProductPrice

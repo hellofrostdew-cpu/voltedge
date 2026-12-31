@@ -89,24 +89,44 @@ export const techSpecSchema = z.object({
   highlight: z.boolean().optional(),
 });
 
-export const storeOfferSchema = z.object({
-  storeName: z.string().trim().min(1).max(120),
-  network: z.enum(['awin', 'aliexpress', 'direct']),
-  advertiserId: z.preprocess(
-    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
-    z
-      .string()
-      .trim()
-      .regex(/^\d{1,10}$/, { message: 'Merchant ID must be numeric' })
-      .optional()
-  ),
-  price: z.number().finite().min(0).max(1_000_000),
-  originalPrice: z.number().finite().min(0).max(1_000_000).optional(),
-  url: httpsUrl,
-  inStock: z.boolean(),
-  badge: z.enum(['official', 'bestseller', 'fast-ship']).optional(),
-  dealTag: optionalString(z.string().trim().min(1).max(48)),
-});
+export const storeOfferSchema = z
+  .object({
+    storeName: z.string().trim().min(1).max(120),
+    network: z.enum(['awin', 'aliexpress', 'direct']),
+    advertiserId: z.preprocess(
+      (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+      z
+        .string()
+        .trim()
+        .regex(/^\d{1,10}$/, { message: 'Merchant ID must be numeric' })
+        .optional()
+    ),
+    price: z.number().finite().min(0).max(1_000_000),
+    compareAtPrice: z.number().finite().min(0).max(1_000_000).optional(),
+    originalPrice: z.number().finite().min(0).max(1_000_000).optional(),
+    url: httpsUrl,
+    inStock: z.boolean(),
+    badge: z.enum(['official', 'bestseller', 'fast-ship']).optional(),
+    dealTag: optionalString(z.string().trim().min(1).max(48)),
+  })
+  .superRefine((offer, ctx) => {
+    if (offer.compareAtPrice === undefined) return;
+    if (offer.price <= 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['compareAtPrice'],
+        message: 'Add a listed price before adding a compare-at price.',
+      });
+      return;
+    }
+    if (offer.compareAtPrice <= offer.price) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['compareAtPrice'],
+        message: 'Compare-at price must be greater than the listed price.',
+      });
+    }
+  });
 
 export const productSchema = z.object({
   id: z.string().trim().min(1).max(120),

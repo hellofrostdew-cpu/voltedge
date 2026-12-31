@@ -87,6 +87,76 @@ describe('ProductDetail accurate in-stock rendering + metadata', () => {
     expect(html).not.toContain('Out of Stock');
   });
 
+  it('labels the price for the displayed offer network instead of hardcoding AliExpress', async () => {
+    mocks.getProductBySlug.mockResolvedValue(
+      makeProduct([
+        offer({
+          storeName: 'Anker Direct (Awin)',
+          network: 'awin',
+          price: 119.99,
+          url: 'https://www.awin1.com/cread.php?awinmid=25419',
+        }),
+      ])
+    );
+    const html = await renderPage();
+    expect(html).toContain('Checked price');
+    expect(html).not.toContain('Checked AliExpress price');
+  });
+
+  it('renders the compare-at price and calculated saving on the headline and offer row', async () => {
+    mocks.getProductBySlug.mockResolvedValue(
+      makeProduct([
+        offer({
+          storeName: 'AliExpress US Direct',
+          network: 'aliexpress',
+          price: 119.99,
+          compareAtPrice: 149.99,
+        }),
+      ])
+    );
+    const html = await renderPage();
+    expect(html).toContain('Checked AliExpress price');
+    expect(html).toContain('$149.99');
+    expect(html).toContain('$119.99');
+    expect((html.match(/<del/g) ?? []).length).toBe(2);
+    expect((html.match(/Save 20%/g) ?? []).length).toBe(2);
+    expect(html).not.toContain('Save 21%');
+  });
+
+  it('renders nothing extra when compare-at is blank or not above the listed price', async () => {
+    for (const compareAtPrice of [undefined, 119.99, 99.99, Number.NaN]) {
+      mocks.getProductBySlug.mockResolvedValue(
+        makeProduct([offer({ price: 119.99, compareAtPrice })])
+      );
+      const html = await renderPage();
+      expect(html).toContain('$119.99');
+      expect(html).not.toContain('$149.99');
+      expect(html).not.toContain('Save ');
+      expect(html).not.toContain('<del');
+      expect(html).not.toContain('line-through');
+    }
+  });
+
+  it('keeps unpriced offers at check-price wording without a compare-at discount', async () => {
+    mocks.getProductBySlug.mockResolvedValue(
+      makeProduct([
+        offer({
+          storeName: 'Simbye (Awin)',
+          network: 'awin',
+          price: 0,
+          compareAtPrice: 149.99,
+          url: 'https://www.simbye.example/esim',
+        }),
+      ])
+    );
+    const html = await renderPage();
+    expect(html).toContain('Check price at the store');
+    expect(html).not.toContain('$149.99');
+    expect(html).not.toContain('$0.00');
+    expect(html).not.toContain('Save ');
+    expect(html).not.toContain('<del');
+  });
+
   it('renders currently valid in-stock + positive + undiscounted output', async () => {
     mocks.getProductBySlug.mockResolvedValue(makeProduct([offer({ price: 20 })]));
     const html = await renderPage();

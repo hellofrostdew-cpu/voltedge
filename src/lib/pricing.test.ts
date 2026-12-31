@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   computeOfferDiscount,
+  getCompareAtDiscount,
   getLowestInStockOffer,
   getLowestPriceOffer,
   hasDisplayableDiscount,
+  validateCompareAtPrice,
 } from './pricing';
 import type { Product } from '@/types/product';
 
@@ -113,6 +115,67 @@ describe('getLowestInStockOffer', () => {
   it('preserves existing getLowestPriceOffer diagnostic contract', () => {
     expect(getLowestPriceOffer(productWithOffers([offer({ price: 30 })])).price).toBe(30);
     expect(getLowestPriceOffer(productWithOffers([])).price).toBe(0);
+  });
+});
+
+describe('getCompareAtDiscount', () => {
+  it('calculates the percentage from the two prices', () => {
+    expect(getCompareAtDiscount({ price: 119.99, compareAtPrice: 149.99 })).toEqual({
+      compareAtPrice: 149.99,
+      percent: 20,
+    });
+    expect(getCompareAtDiscount({ price: 75, compareAtPrice: 100 })).toEqual({
+      compareAtPrice: 100,
+      percent: 25,
+    });
+  });
+
+  it('returns null for a blank, equal, lower, malformed, or unpriced offer', () => {
+    for (const compareAtPrice of [
+      undefined,
+      119.99,
+      100,
+      0,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+    ]) {
+      expect(getCompareAtDiscount({ price: 119.99, compareAtPrice })).toBeNull();
+    }
+    expect(getCompareAtDiscount({ price: 0, compareAtPrice: 149.99 })).toBeNull();
+    expect(getCompareAtDiscount({ price: Number.NaN, compareAtPrice: 149.99 })).toBeNull();
+    expect(getCompareAtDiscount(null)).toBeNull();
+  });
+});
+
+describe('validateCompareAtPrice', () => {
+  it('allows a blank compare-at price', () => {
+    expect(validateCompareAtPrice('119.99', '')).toBeNull();
+    expect(validateCompareAtPrice('', '')).toBeNull();
+  });
+
+  it('allows a compare-at price above the listed price', () => {
+    expect(validateCompareAtPrice('119.99', '149.99')).toBeNull();
+  });
+
+  it('rejects equal or lower compare-at prices with a clear message', () => {
+    expect(validateCompareAtPrice('119.99', '119.99')).toBe(
+      'Compare-at price must be greater than the listed price.'
+    );
+    expect(validateCompareAtPrice('119.99', '99.99')).toBe(
+      'Compare-at price must be greater than the listed price.'
+    );
+  });
+
+  it('rejects compare-at prices without a valid listed price or with malformed input', () => {
+    expect(validateCompareAtPrice('', '149.99')).toBe(
+      'Add a listed price before adding a compare-at price.'
+    );
+    expect(validateCompareAtPrice('0', '149.99')).toBe(
+      'Add a listed price before adding a compare-at price.'
+    );
+    expect(validateCompareAtPrice('119.99', 'abc')).toBe(
+      'Enter a valid compare-at price or leave it blank.'
+    );
   });
 });
 

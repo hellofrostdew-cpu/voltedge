@@ -28,6 +28,8 @@ export interface StoreOffer {
   network: AffiliateNetwork;
   advertiserId?: string;
   price: number;
+  /** Admin-entered optional compare-at price used only for public discount display. */
+  compareAtPrice?: number;
   originalPrice?: number;
   url: string;
   inStock: boolean;

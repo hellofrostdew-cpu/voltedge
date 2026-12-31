@@ -1,5 +1,68 @@
 import { describe, expect, it } from 'vitest';
-import { imageUrlSchema, safeHrefSchema } from './schemas';
+import {
+  imageUrlSchema,
+  productSchema,
+  safeHrefSchema,
+  storeOfferSchema,
+} from './schemas';
+
+function validOffer(overrides: Record<string, unknown> = {}) {
+  return {
+    storeName: 'Merchant US',
+    network: 'direct',
+    price: 119.99,
+    url: 'https://merchant.example/product',
+    inStock: true,
+    ...overrides,
+  };
+}
+
+describe('storeOfferSchema compare-at price', () => {
+  it('accepts a blank compare-at price', () => {
+    expect(storeOfferSchema.safeParse(validOffer()).success).toBe(true);
+    expect(storeOfferSchema.safeParse(validOffer({ compareAtPrice: undefined })).success).toBe(true);
+  });
+
+  it('accepts a compare-at price above the listed price', () => {
+    expect(storeOfferSchema.safeParse(validOffer({ compareAtPrice: 149.99 })).success).toBe(true);
+  });
+
+  it('rejects equal or lower compare-at prices with a clear message', () => {
+    for (const compareAtPrice of [119.99, 99.99]) {
+      const result = storeOfferSchema.safeParse(validOffer({ compareAtPrice }));
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.error.issues[0]?.message).toBe(
+          'Compare-at price must be greater than the listed price.'
+        );
+      }
+    }
+  });
+
+  it('rejects a compare-at price when the offer has no positive listed price', () => {
+    const result = storeOfferSchema.safeParse(validOffer({ price: 0, compareAtPrice: 149.99 }));
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]?.message).toBe(
+        'Add a listed price before adding a compare-at price.'
+      );
+    }
+  });
+});
+
+describe('productSchema rating precision', () => {
+  it('accepts one- and two-decimal ratings from 0 through 5', () => {
+    for (const rating of [0, 4.7, 4.73, 5]) {
+      expect(productSchema.shape.rating.safeParse(rating).success).toBe(true);
+    }
+  });
+
+  it('still rejects ratings outside the 0 to 5 range', () => {
+    for (const rating of [-0.01, 5.01]) {
+      expect(productSchema.shape.rating.safeParse(rating).success).toBe(false);
+    }
+  });
+});
 
 describe('safeHrefSchema', () => {
   it('accepts same-origin paths and http(s) URLs', () => {

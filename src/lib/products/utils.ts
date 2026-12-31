@@ -50,6 +50,13 @@ export function toPriceCheckedAtIso(value?: string | null): string | undefined {
   return date.toISOString();
 }
 
+/** Preserve an existing admin-entered compare-at input across auto-fill. */
+export function findCompareAtPriceInput(
+  offers: ReadonlyArray<{ compareAtPrice?: string }>
+): string {
+  return offers.find((offer) => offer.compareAtPrice?.trim())?.compareAtPrice ?? '';
+}
+
 function priceKey(offer: PriceOffer): string {
   return `${Number(offer.price)}|${offer.originalPrice == null ? '' : Number(offer.originalPrice)}`;
 }

@@ -181,8 +181,30 @@ describe('accurate offer schema consistency', () => {
     const offers = schema.offers as Array<Record<string, unknown>>;
     expect(offers[0]).not.toHaveProperty('priceValidUntil');
     expect(offers[0]).not.toHaveProperty('originalPrice');
+    expect(offers[0]).not.toHaveProperty('compareAtPrice');
     expect(offers[0]).not.toHaveProperty('shippingDetails');
     expect(offers[0]).not.toHaveProperty('hasMerchantReturnPolicy');
+  });
+
+  it('keeps compare-at prices out of JSON-LD and emits only the listed price', () => {
+    const schema = buildProductSchema(
+      product({
+        offers: [
+          {
+            storeName: 'Store A',
+            network: 'direct',
+            price: 119.99,
+            compareAtPrice: 149.99,
+            url: 'https://store.example.com/p',
+            inStock: true,
+          },
+        ],
+      })
+    );
+    const offers = schema.offers as Array<Record<string, unknown>>;
+    expect(offers[0].price).toBe(119.99);
+    expect(offers[0]).not.toHaveProperty('compareAtPrice');
+    expect(JSON.stringify(schema)).not.toContain('149.99');
   });
 });
 

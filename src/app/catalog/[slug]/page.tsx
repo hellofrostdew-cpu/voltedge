@@ -1,5 +1,6 @@
 import React from 'react';
 import type { Metadata } from 'next';
+import type { StoreOffer } from '@/types/product';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
@@ -28,6 +29,7 @@ import { formatPrice } from '@/lib/utils';
 import { AffiliateLink } from '@/components/ui/AffiliateLink';
 import { SafeImage } from '@/components/ui/SafeImage';
 import { VideoEmbed } from '@/components/ui/VideoEmbed';
+import { OfferPrice } from '@/components/product/OfferPrice';
 import { ProductPrice } from '@/components/product/ProductPrice';
 import { parseVideoUrl } from '@/lib/video';
 import { Badge } from '@/components/ui/Badge';
@@ -43,6 +45,12 @@ import { SHARE_IMAGE } from '@/lib/seo';
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
+}
+
+function checkedPriceLabel(aliExpressLabel: string, offer: StoreOffer): string {
+  const isAliExpress =
+    offer.network === 'aliexpress' || offer.storeName.toLowerCase().includes('aliexpress');
+  return isAliExpress ? aliExpressLabel : 'Checked price';
 }
 
 export const runtime = 'edge';
@@ -235,23 +243,26 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               <div>
                 {(!displayOffer || displayOfferHasPrice) && (
                   <span className="text-xs font-semibold text-sky-300 uppercase tracking-wide">
-                    {displayOffer ? copy.priceLabel : copy.noOfferLabel}
+                    {displayOffer ? checkedPriceLabel(copy.priceLabel, displayOffer) : copy.noOfferLabel}
                   </span>
                 )}
                 <div className="flex items-baseline gap-3 mt-1">
-                  <span
-                    className={
-                      displayOffer && !displayOfferHasPrice
-                        ? 'text-xl sm:text-2xl font-extrabold text-white leading-tight'
-                        : 'text-3xl font-extrabold text-white'
-                    }
-                  >
-                    {displayOffer
-                      ? displayOfferHasPrice
-                        ? formatPrice(displayOffer.price)
-                        : 'Check price at the store'
-                      : '—'}
-                  </span>
+                  {displayOffer ? (
+                    displayOfferHasPrice ? (
+                      <OfferPrice
+                        offer={displayOffer}
+                        priceClassName="text-3xl font-extrabold text-white"
+                        compareAtClassName="text-base font-medium text-slate-400"
+                        saveClassName="rounded bg-emerald-500/15 px-1.5 py-0.5 text-xs font-bold text-emerald-300"
+                      />
+                    ) : (
+                      <span className="text-xl sm:text-2xl font-extrabold text-white leading-tight">
+                        Check price at the store
+                      </span>
+                    )
+                  ) : (
+                    <span className="text-3xl font-extrabold text-white">—</span>
+                  )}
                 </div>
                 <p className="text-xs text-slate-400 mt-1">
                   {displayOffer ? (
@@ -339,9 +350,13 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                     <div className="flex items-center gap-4">
                       <div className="text-right">
                         {offerHasValidPrice ? (
-                          <span className="text-base font-extrabold text-white">
-                            {formatPrice(offer.price)}
-                          </span>
+                          <OfferPrice
+                            offer={offer}
+                            priceClassName="text-base font-extrabold text-white"
+                            compareAtClassName="text-xs font-medium text-slate-500"
+                            saveClassName="text-[11px] font-bold text-emerald-300"
+                            groupClassName="justify-end"
+                          />
                         ) : (
                           <span className="text-xs font-semibold text-sky-300">
                             Check price at the store

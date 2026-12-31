@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  findCompareAtPriceInput,
   formatPriceCheckedDate,
   hasProductPriceChanged,
   resolvePriceCheckedAt,
@@ -21,6 +22,23 @@ describe('formatPriceCheckedDate', () => {
     expect(formatPriceCheckedDate()).toBeNull();
     expect(formatPriceCheckedDate('')).toBeNull();
     expect(formatPriceCheckedDate('not-a-date')).toBeNull();
+  });
+});
+
+describe('findCompareAtPriceInput', () => {
+  it('preserves the existing compare-at input for auto-fill', () => {
+    expect(
+      findCompareAtPriceInput([
+        { compareAtPrice: '' },
+        { compareAtPrice: '149.99' },
+        { compareAtPrice: '199.99' },
+      ])
+    ).toBe('149.99');
+  });
+
+  it('returns blank when no compare-at price exists', () => {
+    expect(findCompareAtPriceInput([{ compareAtPrice: '' }, {}])).toBe('');
+    expect(findCompareAtPriceInput([])).toBe('');
   });
 });
 
