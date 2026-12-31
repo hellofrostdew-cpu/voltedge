@@ -46,6 +46,16 @@ describe('ProductCard accurate offer rendering', () => {
     expect(html).not.toContain('$0.00');
   });
 
+  it('shows a two-decimal rating exactly and keeps one-decimal ratings unchanged', () => {
+    const twoDecimals = renderCard(product([offer()], { rating: 4.73, reviewCount: 12 }));
+    expect(twoDecimals).toContain('>4.73<');
+    expect(twoDecimals).not.toContain('>4.7<');
+
+    const oneDecimal = renderCard(product([offer()], { rating: 4.7, reviewCount: 12 }));
+    expect(oneDecimal).toContain('>4.7<');
+    expect(oneDecimal).not.toContain('4.70');
+  });
+
   it('renders a struck-through compare-at price and calculated saving', () => {
     const html = renderCard(
       product([offer({ price: 119.99, compareAtPrice: 149.99, inStock: true })])

@@ -87,6 +87,22 @@ describe('ProductDetail accurate in-stock rendering + metadata', () => {
     expect(html).not.toContain('Out of Stock');
   });
 
+  it('shows a two-decimal rating exactly and keeps one-decimal ratings unchanged', async () => {
+    mocks.getProductBySlug.mockResolvedValue(
+      makeProduct([offer()], { rating: 4.73, reviewCount: 12 })
+    );
+    const twoDecimals = await renderPage();
+    expect(twoDecimals).toContain('>4.73<');
+    expect(twoDecimals).not.toContain('>4.7<');
+
+    mocks.getProductBySlug.mockResolvedValue(
+      makeProduct([offer()], { rating: 4.7, reviewCount: 12 })
+    );
+    const oneDecimal = await renderPage();
+    expect(oneDecimal).toContain('>4.7<');
+    expect(oneDecimal).not.toContain('4.70');
+  });
+
   it('labels the price for the displayed offer network instead of hardcoding AliExpress', async () => {
     mocks.getProductBySlug.mockResolvedValue(
       makeProduct([
