@@ -52,8 +52,16 @@ describe('storeOfferSchema compare-at price', () => {
 
 describe('productSchema rating precision', () => {
   it('accepts one- and two-decimal ratings from 0 through 5', () => {
-    for (const rating of [0, 4.7, 4.73, 5]) {
+    for (const rating of [0, 4.7, 4.73, 4.8, 5]) {
       expect(productSchema.shape.rating.safeParse(rating).success).toBe(true);
+    }
+  });
+
+  it('rejects ratings with more than two decimal places', () => {
+    const result = productSchema.shape.rating.safeParse(4.733);
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]?.message).toBe('Rating can have at most two decimal places');
     }
   });
 

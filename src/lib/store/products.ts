@@ -20,7 +20,7 @@ import { hasProductPriceChanged } from '@/lib/products/utils';
  * product documents; everything else is a normal column.
  */
 
-interface ProductRow {
+export interface ProductRow {
   id: string;
   slug: string;
   name: string;
@@ -83,7 +83,7 @@ function asArray<T>(value: unknown): T[] {
   return Array.isArray(value) ? (value as T[]) : [];
 }
 
-function rowToProduct(row: ProductRow): Product {
+export function rowToProduct(row: ProductRow): Product {
   return {
     id: row.id,
     slug: row.slug,
@@ -113,7 +113,7 @@ function rowToProduct(row: ProductRow): Product {
   };
 }
 
-function productToRow(product: Product): Row {
+export function productToRow(product: Product): Row {
   const now = new Date().toISOString();
   return {
     id: product.id,

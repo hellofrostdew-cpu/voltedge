@@ -49,7 +49,7 @@ create table if not exists public.products (
   images               jsonb not null default '[]'::jsonb,
   specs                jsonb not null default '[]'::jsonb,
   offers               jsonb not null default '[]'::jsonb,
-  rating               numeric(2,1) not null default 0 check (rating >= 0 and rating <= 5),
+  rating               numeric(3,2) not null default 0 check (rating >= 0 and rating <= 5),
   review_count         integer not null default 0 check (review_count >= 0),
   featured             boolean not null default false,
   bestseller           boolean not null default false,

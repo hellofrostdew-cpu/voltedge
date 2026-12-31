@@ -10,6 +10,15 @@ const httpsUrl = z
   .max(2000)
   .refine((v) => v.startsWith('https://'), { message: 'Must be an https:// URL' });
 
+const ratingSchema = z
+  .number()
+  .finite()
+  .min(0)
+  .max(5)
+  .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-8, {
+    message: 'Rating can have at most two decimal places',
+  });
+
 /** Admin-supplied image: https URL, or a local absolute path. */
 export const imageUrlSchema = z
   .string()
@@ -140,7 +149,7 @@ export const productSchema = z.object({
   images: z.array(imageUrlSchema).min(1).max(8),
   specs: z.array(techSpecSchema).min(0).max(24),
   offers: z.array(storeOfferSchema).min(1).max(8),
-  rating: z.number().finite().min(0).max(5),
+  rating: ratingSchema,
   reviewCount: z.number().int().min(0).max(1_000_000),
   featured: z.boolean().optional(),
   bestseller: z.boolean().optional(),
@@ -172,7 +181,7 @@ export const productDraftSchema = z.object({
   images: z.array(imageUrlSchema).max(8).default([]),
   specs: z.array(techSpecSchema).max(24).default([]),
   offers: z.array(storeOfferSchema).max(8).default([]),
-  rating: z.number().finite().min(0).max(5).default(0),
+  rating: ratingSchema.default(0),
   reviewCount: z.number().int().min(0).max(1_000_000).default(0),
   featured: z.boolean().optional(),
   bestseller: z.boolean().optional(),
