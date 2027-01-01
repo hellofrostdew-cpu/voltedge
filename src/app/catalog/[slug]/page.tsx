@@ -27,8 +27,8 @@ import {
 } from '@/lib/structured-data';
 import { formatPrice } from '@/lib/utils';
 import { AffiliateLink } from '@/components/ui/AffiliateLink';
-import { SafeImage } from '@/components/ui/SafeImage';
 import { VideoEmbed } from '@/components/ui/VideoEmbed';
+import { ProductGallery } from '@/components/product/ProductGallery';
 import { OfferPrice } from '@/components/product/OfferPrice';
 import { ProductPrice } from '@/components/product/ProductPrice';
 import { parseVideoUrl } from '@/lib/video';
@@ -177,39 +177,12 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
         {/* Left: Product Gallery */}
         <div className="lg:col-span-6 space-y-4">
-          <div className="relative h-80 sm:h-[420px] w-full overflow-hidden rounded-3xl border border-slate-800 bg-slate-950">
-            <SafeImage
-              src={product.images[0]}
-              alt={product.name}
-              fill
-              priority
-              sizes="(max-width: 1024px) 100vw, 50vw"
-              className="object-cover"
-            />
+          <ProductGallery key={product.slug} images={product.images} name={product.name}>
             <div className="absolute top-4 left-4 flex gap-2">
               {product.brand && <Badge variant="electric">{product.brand}</Badge>}
               {product.bestseller && <Badge variant="violet">⚡ {copy.featuredBadge}</Badge>}
             </div>
-          </div>
-
-          {product.images.length > 1 && (
-            <div className="grid grid-cols-2 gap-4">
-              {product.images.map((imgUrl, idx) => (
-                <div
-                  key={imgUrl}
-                  className="relative h-28 overflow-hidden rounded-2xl border border-slate-800 bg-slate-950"
-                >
-                  <SafeImage
-                    src={imgUrl}
-                    alt={`${product.name} view ${idx + 1}`}
-                    fill
-                    sizes="25vw"
-                    className="object-cover opacity-90 hover:opacity-100 transition"
-                  />
-                </div>
-              ))}
-            </div>
-          )}
+          </ProductGallery>
         </div>
 
         {/* Right: Specs, Multi-Store Price Comparison, & Affiliate CTA */}

@@ -357,4 +357,26 @@ describe('ProductDetail accurate in-stock rendering + metadata', () => {
       images: [SHARE_IMAGE],
     });
   });
+
+  it('renders the interactive gallery and keeps the video poster on the first image', async () => {
+    const images = [
+      'https://cdn.example.com/gallery-1.jpg',
+      'https://cdn.example.com/gallery-2.jpg',
+      'https://cdn.example.com/gallery-3.jpg',
+    ];
+    mocks.getProductBySlug.mockResolvedValue(
+      makeProduct([offer()], {
+        name: 'Gallery Product',
+        images,
+        videoUrl: 'https://cdn.example.com/product-video.mp4',
+      })
+    );
+
+    const html = await renderPage();
+
+    expect(html).toContain('type="button"');
+    expect(html).toContain('aria-label="View image 2 of 3: Gallery Product"');
+    expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
+    expect(html).toContain(`poster="${images[0]}"`);
+  });
 });
